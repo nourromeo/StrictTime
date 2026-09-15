@@ -1,0 +1,72 @@
+using StrictTime.Exceptions;
+
+namespace StrictTime;
+
+/// <summary>
+/// Represents a calendar date and clock time without a time zone.
+/// </summary>
+public readonly record struct LocalDateTime
+{
+    private readonly DateTime _value;
+
+    private LocalDateTime(DateTime value)
+    {
+        _value = DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+    }
+
+    /// <summary>
+    /// Gets the underlying DateTime with Kind set to Unspecified.
+    /// </summary>
+    public DateTime Value => _value;
+
+    /// <summary>
+    /// Creates a local date and time without assigning a time zone.
+    /// </summary>
+    public static LocalDateTime Create(
+        int year,
+        int month,
+        int day,
+        int hour,
+        int minute,
+        int second = 0,
+        int millisecond = 0)
+    {
+        var value = new DateTime(
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            second,
+            millisecond,
+            DateTimeKind.Unspecified);
+
+        return new LocalDateTime(value);
+    }
+
+    /// <summary>
+    /// Creates a local date and time from a DateTime whose Kind is Unspecified.
+    /// </summary>
+    public static LocalDateTime FromDateTime(DateTime value)
+    {
+        if (value.Kind != DateTimeKind.Unspecified)
+        {
+            throw new TimeKindException(DateTimeKind.Unspecified, value.Kind);
+        }
+
+        return new LocalDateTime(value);
+    }
+
+    /// <summary>
+    /// Binds this local date and time to a specific time zone.
+    /// </summary>
+    public ZonedDateTime InZone(TimeZoneInfo timeZone)
+    {
+        return ZonedDateTime.FromLocal(this, timeZone);
+    }
+
+    public override string ToString()
+    {
+        return _value.ToString("O");
+    }
+}
