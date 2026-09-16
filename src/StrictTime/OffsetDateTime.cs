@@ -13,11 +13,6 @@ public readonly record struct OffsetDateTime
     }
 
     /// <summary>
-    /// Gets the underlying DateTimeOffset value.
-    /// </summary>
-    public DateTimeOffset Value => _value;
-
-    /// <summary>
     /// Gets the value's offset from UTC.
     /// </summary>
     public TimeSpan Offset => _value.Offset;
@@ -46,6 +41,9 @@ public readonly record struct OffsetDateTime
         return ZonedDateTime.FromUtc(ToUtc(), timeZone);
     }
 
+    /// <summary>
+    /// Returns the value as a DateTimeOffset.
+    /// </summary>
     public DateTimeOffset ToDateTimeOffset()
     {
         return _value;
