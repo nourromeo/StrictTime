@@ -118,9 +118,12 @@ All StrictTime validation exceptions inherit from `StrictTimeException`.
 
 ## Comparison experiment
 
-The standard .NET scenarios for step 19 are implemented in `experiments/StrictTime.Comparison`. They cover unspecified values, mixed `DateTimeKind` values, explicit time-zone conversion, offsets, and invalid and ambiguous DST times.
+The comparison runner implements the six standard .NET scenarios from step 19 and the matching StrictTime scenarios from step 20. Both sides use the same dates, clock times, offsets, and Stockholm time zone.
 
-See [the standard .NET scenario documentation](docs/experiments/standard-dotnet-scenarios.md) for the fixed inputs, observation criteria, run command, and Microsoft sources.
+The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`.
+
+- [Standard .NET scenario documentation](docs/experiments/standard-dotnet-scenarios.md)
+- [StrictTime scenario and test documentation](docs/experiments/strict-time-scenarios.md)
 
 ## Project structure
 
@@ -140,14 +143,17 @@ StrictTime.sln
 │       └── ZonedDateTime.cs
 ├── tests/
 │   └── StrictTime.Tests/
-│       └── StrictTime.Tests.csproj
+│       ├── StrictTime.Tests.csproj
+│       └── StrictTimeScenarioTests.cs
 ├── experiments/
 │   └── StrictTime.Comparison/
 │       ├── Program.cs
 │       ├── ScenarioObservation.cs
 │       ├── StandardDotNetScenarios.cs
+│       ├── StrictTimeScenarios.cs
 │       └── StrictTime.Comparison.csproj
 └── docs/
     └── experiments/
-        └── standard-dotnet-scenarios.md
+        ├── standard-dotnet-scenarios.md
+        └── strict-time-scenarios.md
 ```
