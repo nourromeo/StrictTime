@@ -2,12 +2,16 @@
 
 StrictTime is a small .NET library prototype for safer and clearer handling of date and time values.
 
-The library separates four time concepts:
+The library separates UTC, local, offset, and time-zone-aware values into different types. This makes the meaning of a value explicit and prevents unclear or silent conversions.
 
-- `UtcDateTime`: a date and time confirmed to be UTC.
-- `LocalDateTime`: a local date and time without a time zone.
-- `OffsetDateTime`: a date and time with a UTC offset.
-- `ZonedDateTime`: a date and time connected to a specific time zone.
+## Core types
+
+| Type | Represents | Accepted input | Main operations |
+| --- | --- | --- | --- |
+| `UtcDateTime` | A date and time confirmed to be UTC | A `DateTime` with `DateTimeKind.Utc`, or a `DateTimeOffset` with a zero offset | `Now`, `FromDateTime`, `ToDateTime`, `ToDateTimeOffset`, `InZone` |
+| `LocalDateTime` | A calendar date and clock time without a time zone | A `DateTime` with `DateTimeKind.Unspecified`, or separate date and time components | `Create`, `FromDateTime`, `ToDateTime`, `InZone` |
+| `OffsetDateTime` | A date and time with a UTC offset, but without a time-zone identity | A `DateTimeOffset` | `FromDateTimeOffset`, `ToDateTimeOffset`, `ToUtc`, `InZone` |
+| `ZonedDateTime` | An exact UTC value connected to a specific time zone | A `UtcDateTime` or `LocalDateTime` together with a `TimeZoneInfo` | `FromUtc`, `FromLocal`, `ToUtc`, `ToOffsetDateTime`, `ToZone` |
 
 ## Safety rules
 
@@ -18,18 +22,99 @@ The library separates four time concepts:
 - Ambiguous local times during a daylight-saving transition are rejected instead of silently choosing an offset.
 - Conversions between UTC, offset, and time-zone values are explicit.
 
-## Example
+## Usage
+
+### UTC date and time
 
 ```csharp
-using StrictTime;
+UtcDateTime utc = UtcDateTime.FromDateTime(DateTime.UtcNow);
 
-LocalDateTime local = LocalDateTime.Create(2026, 7, 10, 12, 0);
-TimeZoneInfo stockholm = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
+DateTime dateTime = utc.ToDateTime();
+DateTimeOffset dateTimeOffset = utc.ToDateTimeOffset();
+```
+
+`UtcDateTime.Now` can be used when the current UTC date and time is needed:
+
+```csharp
+UtcDateTime now = UtcDateTime.Now;
+```
+
+### Local date and time without a time zone
+
+```csharp
+LocalDateTime local = LocalDateTime.Create(
+    2026,
+    7,
+    10,
+    12,
+    0);
+
+DateTime dateTime = local.ToDateTime();
+```
+
+This value represents a calendar date and clock time only. A time zone must be supplied before it can be converted to an exact UTC value:
+
+```csharp
+TimeZoneInfo stockholm =
+    TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
 
 ZonedDateTime zoned = local.InZone(stockholm);
 UtcDateTime utc = zoned.ToUtc();
-OffsetDateTime offset = zoned.ToOffsetDateTime();
 ```
+
+### Date and time with an offset
+
+```csharp
+DateTimeOffset value = new(
+    2026,
+    7,
+    10,
+    12,
+    0,
+    0,
+    TimeSpan.FromHours(2));
+
+OffsetDateTime offset =
+    OffsetDateTime.FromDateTimeOffset(value);
+
+UtcDateTime utc = offset.ToUtc();
+```
+
+An offset such as `+02:00` does not identify a time zone. More than one time zone can use the same offset.
+
+### Date and time with a time zone
+
+```csharp
+UtcDateTime utc = UtcDateTime.Now;
+
+TimeZoneInfo stockholm =
+    TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
+
+ZonedDateTime zoned = utc.InZone(stockholm);
+
+UtcDateTime utcValue = zoned.UtcDateTime;
+LocalDateTime localValue = zoned.LocalDateTime;
+TimeSpan currentOffset = zoned.Offset;
+```
+
+The same instant can be represented in another time zone explicitly:
+
+```csharp
+TimeZoneInfo newYork =
+    TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+
+ZonedDateTime inNewYork = zoned.ToZone(newYork);
+```
+
+## Exceptions
+
+| Exception | Thrown when |
+| --- | --- |
+| `TimeKindException` | A `DateTime` has a different `DateTimeKind` than the receiving type requires |
+| `InvalidLocalTimeException` | A local date and time does not exist because the clock moves forward during a daylight-saving transition |
+| `AmbiguousLocalTimeException` | A local date and time maps to more than one UTC value because the clock moves backward during a daylight-saving transition |
+
+All StrictTime validation exceptions inherit from `StrictTimeException`.
 
 ## Project structure
 
