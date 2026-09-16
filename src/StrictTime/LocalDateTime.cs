@@ -15,11 +15,6 @@ public readonly record struct LocalDateTime
     }
 
     /// <summary>
-    /// Gets the underlying DateTime with Kind set to Unspecified.
-    /// </summary>
-    public DateTime Value => _value;
-
-    /// <summary>
     /// Creates a local date and time without assigning a time zone.
     /// </summary>
     public static LocalDateTime Create(
@@ -55,6 +50,14 @@ public readonly record struct LocalDateTime
         }
 
         return new LocalDateTime(value);
+    }
+
+    /// <summary>
+    /// Returns the value as a DateTime whose Kind is Unspecified.
+    /// </summary>
+    public DateTime ToDateTime()
+    {
+        return _value;
     }
 
     /// <summary>
