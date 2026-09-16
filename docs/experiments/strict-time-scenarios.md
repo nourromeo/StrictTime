@@ -48,6 +48,8 @@ The command runs the standard .NET scenarios followed by the StrictTime scenario
 
 ## Run the repeatable tests
 
+The repository-level `global.json` selects `Microsoft.Testing.Platform`, which is required for the xUnit v3 test project when `dotnet test` is executed with the .NET 10 SDK.
+
 ```powershell
 dotnet test .\StrictTime.sln
 ```
