@@ -20,11 +20,6 @@ public readonly record struct UtcDateTime
     public static UtcDateTime Now => new(DateTimeOffset.UtcNow);
 
     /// <summary>
-    /// Gets the underlying value with a zero UTC offset.
-    /// </summary>
-    public DateTimeOffset Value => _value;
-
-    /// <summary>
     /// Creates a UTC value from a DateTime whose Kind is Utc.
     /// </summary>
     public static UtcDateTime FromDateTime(DateTime value)
