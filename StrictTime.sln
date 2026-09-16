@@ -4,6 +4,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StrictTime", "src\StrictTime\StrictTime.csproj", "{713F9A26-57C2-4F79-A98E-3F6D8AF98A1D}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StrictTime.Tests", "tests\StrictTime.Tests\StrictTime.Tests.csproj", "{A6F9B4F6-96B7-4E96-8B16-C334C5213405}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,6 +16,10 @@ Global
 		{713F9A26-57C2-4F79-A98E-3F6D8AF98A1D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{713F9A26-57C2-4F79-A98E-3F6D8AF98A1D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{713F9A26-57C2-4F79-A98E-3F6D8AF98A1D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A6F9B4F6-96B7-4E96-8B16-C334C5213405}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A6F9B4F6-96B7-4E96-8B16-C334C5213405}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A6F9B4F6-96B7-4E96-8B16-C334C5213405}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A6F9B4F6-96B7-4E96-8B16-C334C5213405}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
