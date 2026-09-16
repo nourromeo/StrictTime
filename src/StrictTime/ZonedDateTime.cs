@@ -7,16 +7,18 @@ namespace StrictTime;
 /// </summary>
 public sealed record ZonedDateTime
 {
-    private ZonedDateTime(UtcDateTime utc, TimeZoneInfo timeZone)
+    private ZonedDateTime(
+        UtcDateTime utcDateTime,
+        TimeZoneInfo timeZone)
     {
-        Utc = utc;
+        UtcDateTime = utcDateTime;
         TimeZone = timeZone;
     }
 
     /// <summary>
-    /// Gets the exact UTC instant.
+    /// Gets the exact UTC date and time.
     /// </summary>
-    public UtcDateTime Utc { get; }
+    public UtcDateTime UtcDateTime { get; }
 
     /// <summary>
     /// Gets the associated time zone.
@@ -31,19 +33,19 @@ public sealed record ZonedDateTime
     /// <summary>
     /// Gets the local calendar date and clock time in the associated time zone.
     /// </summary>
-    public LocalDateTime Local
+    public LocalDateTime LocalDateTime
     {
         get
         {
             DateTime converted = TimeZoneInfo.ConvertTimeFromUtc(
-                Utc.ToDateTime(),
+                UtcDateTime.ToDateTime(),
                 TimeZone);
 
             DateTime unspecified = DateTime.SpecifyKind(
                 converted,
                 DateTimeKind.Unspecified);
 
-            return LocalDateTime.FromDateTime(unspecified);
+            return global::StrictTime.LocalDateTime.FromDateTime(unspecified);
         }
     }
 
@@ -62,7 +64,7 @@ public sealed record ZonedDateTime
     {
         ArgumentNullException.ThrowIfNull(timeZone);
 
-        DateTime value = localDateTime.Value;
+        DateTime value = localDateTime.ToDateTime();
 
         if (timeZone.IsInvalidTime(value))
         {
@@ -77,27 +79,27 @@ public sealed record ZonedDateTime
         DateTime utc = TimeZoneInfo.ConvertTimeToUtc(value, timeZone);
 
         return new ZonedDateTime(
-            UtcDateTime.FromDateTime(utc),
+            global::StrictTime.UtcDateTime.FromDateTime(utc),
             timeZone);
     }
 
     /// <summary>
-    /// Creates a zoned value from a UTC instant.
+    /// Creates a zoned value from a UTC date and time.
     /// </summary>
     public static ZonedDateTime FromUtc(
-        UtcDateTime utc,
+        UtcDateTime utcDateTime,
         TimeZoneInfo timeZone)
     {
         ArgumentNullException.ThrowIfNull(timeZone);
-        return new ZonedDateTime(utc, timeZone);
+        return new ZonedDateTime(utcDateTime, timeZone);
     }
 
     /// <summary>
-    /// Returns the exact UTC instant.
+    /// Returns the exact UTC date and time.
     /// </summary>
     public UtcDateTime ToUtc()
     {
-        return Utc;
+        return UtcDateTime;
     }
 
     /// <summary>
@@ -106,7 +108,7 @@ public sealed record ZonedDateTime
     public OffsetDateTime ToOffsetDateTime()
     {
         DateTimeOffset converted = TimeZoneInfo.ConvertTime(
-            Utc.ToDateTimeOffset(),
+            UtcDateTime.ToDateTimeOffset(),
             TimeZone);
 
         return OffsetDateTime.FromDateTimeOffset(converted);
@@ -117,7 +119,7 @@ public sealed record ZonedDateTime
     /// </summary>
     public ZonedDateTime ToZone(TimeZoneInfo timeZone)
     {
-        return FromUtc(Utc, timeZone);
+        return FromUtc(UtcDateTime, timeZone);
     }
 
     public override string ToString()
