@@ -116,20 +116,38 @@ ZonedDateTime inNewYork = zoned.ToZone(newYork);
 
 All StrictTime validation exceptions inherit from `StrictTimeException`.
 
+## Comparison experiment
+
+The standard .NET scenarios for step 19 are implemented in `experiments/StrictTime.Comparison`. They cover unspecified values, mixed `DateTimeKind` values, explicit time-zone conversion, offsets, and invalid and ambiguous DST times.
+
+See [the standard .NET scenario documentation](docs/experiments/standard-dotnet-scenarios.md) for the fixed inputs, observation criteria, run command, and Microsoft sources.
+
 ## Project structure
 
 ```text
 StrictTime.sln
-src/
-└── StrictTime/
-    ├── Exceptions/
-    │   ├── AmbiguousLocalTimeException.cs
-    │   ├── InvalidLocalTimeException.cs
-    │   ├── StrictTimeException.cs
-    │   └── TimeKindException.cs
-    ├── LocalDateTime.cs
-    ├── OffsetDateTime.cs
-    ├── StrictTime.csproj
-    ├── UtcDateTime.cs
-    └── ZonedDateTime.cs
+├── src/
+│   └── StrictTime/
+│       ├── Exceptions/
+│       │   ├── AmbiguousLocalTimeException.cs
+│       │   ├── InvalidLocalTimeException.cs
+│       │   ├── StrictTimeException.cs
+│       │   └── TimeKindException.cs
+│       ├── LocalDateTime.cs
+│       ├── OffsetDateTime.cs
+│       ├── StrictTime.csproj
+│       ├── UtcDateTime.cs
+│       └── ZonedDateTime.cs
+├── tests/
+│   └── StrictTime.Tests/
+│       └── StrictTime.Tests.csproj
+├── experiments/
+│   └── StrictTime.Comparison/
+│       ├── Program.cs
+│       ├── ScenarioObservation.cs
+│       ├── StandardDotNetScenarios.cs
+│       └── StrictTime.Comparison.csproj
+└── docs/
+    └── experiments/
+        └── standard-dotnet-scenarios.md
 ```
