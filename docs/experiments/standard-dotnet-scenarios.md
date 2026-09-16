@@ -59,6 +59,7 @@ Microsoft documentation checked on 2026-09-16:
 
 - [DateTime.Kind](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.kind?view=net-10.0)
 - [DateTime.ToUniversalTime](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.touniversaltime?view=net-10.0)
+- [DateTime equality operator](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.op_equality?view=net-10.0)
 - [TimeZoneInfo.ConvertTimeToUtc](https://learn.microsoft.com/en-us/dotnet/api/system.timezoneinfo.converttimetoutc?view=net-10.0)
 - [TimeZoneInfo.IsInvalidTime](https://learn.microsoft.com/en-us/dotnet/api/system.timezoneinfo.isinvalidtime?view=net-10.0)
 - [TimeZoneInfo.IsAmbiguousTime](https://learn.microsoft.com/en-us/dotnet/api/system.timezoneinfo.isambiguoustime?view=net-10.0)
