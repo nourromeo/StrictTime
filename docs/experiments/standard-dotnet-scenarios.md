@@ -1,0 +1,65 @@
+# Standard .NET time scenarios
+
+## Purpose
+
+This experiment implements step 19 of the graduation-project plan. It records how the standard .NET date and time APIs behave before the same inputs are evaluated with StrictTime in step 20.
+
+This is an experiment runner, not a unit-test suite. It uses only `DateTime`, `DateTimeOffset`, and `TimeZoneInfo`. No StrictTime type is referenced.
+
+## Comparison rules
+
+Each scenario records:
+
+- the exact input;
+- the operation that was executed;
+- whether the operation completed or threw an exception;
+- whether .NET exposed the time-related risk;
+- the value or behavior that was observed.
+
+The same dates, clock times, offsets, and time zone will be reused in the StrictTime scenarios.
+
+## Fixed inputs
+
+| ID | Scenario | Fixed input |
+| --- | --- | --- |
+| `NET-01` | Unspecified value converted with the machine default | `2026-07-10 12:00:00`, `DateTimeKind.Unspecified` |
+| `NET-02` | Direct comparison of Local and UTC values | `2026-07-10 12:00:00` with `Local` and `Utc` kinds |
+| `NET-03` | Explicit time-zone conversion | `2026-07-10 12:00:00`, `Europe/Stockholm` |
+| `NET-04` | Offset-to-UTC conversion | `2026-07-10 12:00:00 +02:00` |
+| `NET-05` | Invalid local time during the DST spring transition | `2026-03-29 02:30:00`, `Europe/Stockholm` |
+| `NET-06` | Ambiguous local time during the DST autumn transition | `2026-10-25 02:30:00`, `Europe/Stockholm` |
+
+The runner falls back to the Windows identifier `W. Europe Standard Time` if the IANA identifier `Europe/Stockholm` is unavailable.
+
+## Documented .NET behavior
+
+| ID | Behavior to observe |
+| --- | --- |
+| `NET-01` | `DateTime.ToUniversalTime()` accepts an `Unspecified` value and treats it as machine-local time. The result can therefore depend on the machine configuration. |
+| `NET-02` | Standard `DateTime` comparison allows values with different `DateTimeKind` values to be compared without requiring an explicit conversion. |
+| `NET-03` | `TimeZoneInfo.ConvertTimeToUtc` can perform an explicit conversion when the source time zone is supplied. |
+| `NET-04` | `DateTimeOffset` identifies an exact instant through its offset, but the offset does not retain a named time-zone identity. |
+| `NET-05` | The `DateTime` value can be constructed. `IsInvalidTime` reports the DST gap, and `ConvertTimeToUtc` throws `ArgumentException`. |
+| `NET-06` | `IsAmbiguousTime` reports the overlap. `ConvertTimeToUtc` still completes and assumes standard time unless the caller handles the ambiguity explicitly. |
+
+## Run and capture the observations
+
+From the repository root in PowerShell:
+
+```powershell
+dotnet run --project .\experiments\StrictTime.Comparison\StrictTime.Comparison.csproj |
+    Tee-Object -FilePath .\docs\experiments\standard-dotnet-output.txt
+```
+
+The generated output records the local machine time-zone identifier and every observed result. That output should be committed after the experiment is run so the measured results remain reproducible and can later be placed beside the StrictTime results.
+
+## Sources
+
+Microsoft documentation checked on 2026-09-16:
+
+- [DateTime.Kind](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.kind?view=net-10.0)
+- [DateTime.ToUniversalTime](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.touniversaltime?view=net-10.0)
+- [TimeZoneInfo.ConvertTimeToUtc](https://learn.microsoft.com/en-us/dotnet/api/system.timezoneinfo.converttimetoutc?view=net-10.0)
+- [TimeZoneInfo.IsInvalidTime](https://learn.microsoft.com/en-us/dotnet/api/system.timezoneinfo.isinvalidtime?view=net-10.0)
+- [TimeZoneInfo.IsAmbiguousTime](https://learn.microsoft.com/en-us/dotnet/api/system.timezoneinfo.isambiguoustime?view=net-10.0)
+- [Compare DateTime, DateOnly, DateTimeOffset, and TimeOnly](https://learn.microsoft.com/en-us/dotnet/standard/datetime/choosing-between-datetime)
