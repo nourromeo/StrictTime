@@ -162,6 +162,11 @@ StrictTime.sln
 │       ├── UtcDateTime.cs
 │       └── ZonedDateTime.cs
 ├── tests/
+│   ├── StandardDotNet.Tests/
+│   │   ├── StandardDotNet.Tests.csproj
+│   │   ├── StandardDotNetScenarioTests.cs
+│   │   ├── StandardTestRunSummaryFixture.cs
+│   │   └── testconfig.json
 │   └── StrictTime.Tests/
 │       ├── StrictTime.Tests.csproj
 │       ├── StrictTimeScenarioTests.cs
@@ -181,7 +186,9 @@ StrictTime.sln
     └── experiments/
         ├── standard/
         │   ├── standard-dotnet-output.txt
-        │   └── standard-dotnet-scenarios.md
+        │   ├── standard-dotnet-scenarios.md
+        │   ├── standard-dotnet-test-output.txt
+        │   └── standard-dotnet-test-results.trx
         └── strict-time/
             ├── strict-time-output.txt
             ├── strict-time-scenarios.md
