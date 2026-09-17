@@ -11,96 +11,135 @@ public sealed class StrictTimeScenarioTests
 {
     private static readonly TimeZoneInfo Stockholm = FindStockholmTimeZone();
 
+    private readonly TestRunSummaryFixture _summary;
+
+    public StrictTimeScenarioTests(TestRunSummaryFixture summary)
+    {
+        _summary = summary;
+    }
+
     [Fact]
     public void ST01_UnspecifiedDateTime_CannotBecomeUtcImplicitly()
     {
-        DateTime input = new(2026, 7, 10, 12, 0, 0);
+        RunScenario("ST-01", () =>
+        {
+            DateTime input = new(2026, 7, 10, 12, 0, 0);
 
-        Assert.Throws<KindError>(() => UtcValue.FromDateTime(input));
+            Assert.Throws<KindError>(() => UtcValue.FromDateTime(input));
+        });
     }
 
     [Fact]
     public void ST02_UtcAndLocalClock_MustBeNormalizedBeforeComparison()
     {
-        DateTime utcInput = new(
-            2026,
-            7,
-            10,
-            12,
-            0,
-            0,
-            DateTimeKind.Utc);
+        RunScenario("ST-02", () =>
+        {
+            DateTime utcInput = new(
+                2026,
+                7,
+                10,
+                12,
+                0,
+                0,
+                DateTimeKind.Utc);
 
-        DateTime machineLocalInput = new(
-            2026,
-            7,
-            10,
-            12,
-            0,
-            0,
-            DateTimeKind.Local);
+            DateTime machineLocalInput = new(
+                2026,
+                7,
+                10,
+                12,
+                0,
+                0,
+                DateTimeKind.Local);
 
-        UtcValue utc = UtcValue.FromDateTime(utcInput);
+            UtcValue utc = UtcValue.FromDateTime(utcInput);
 
-        Assert.Throws<KindError>(
-            () => LocalValue.FromDateTime(machineLocalInput));
+            Assert.Throws<KindError>(
+                () => LocalValue.FromDateTime(machineLocalInput));
 
-        UtcValue stockholmInstant =
-            LocalValue.Create(2026, 7, 10, 12, 0)
-                .InZone(Stockholm)
-                .ToUtc();
+            UtcValue stockholmInstant =
+                LocalValue.Create(2026, 7, 10, 12, 0)
+                    .InZone(Stockholm)
+                    .ToUtc();
 
-        Assert.NotEqual(utc, stockholmInstant);
-        Assert.Equal(
-            new DateTime(2026, 7, 10, 10, 0, 0, DateTimeKind.Utc),
-            stockholmInstant.ToDateTime());
+            Assert.NotEqual(utc, stockholmInstant);
+            Assert.Equal(
+                new DateTime(2026, 7, 10, 10, 0, 0, DateTimeKind.Utc),
+                stockholmInstant.ToDateTime());
+        });
     }
 
     [Fact]
     public void ST03_ExplicitStockholmZone_ConvertsLocalNoonToTenUtc()
     {
-        LocalValue input = LocalValue.Create(2026, 7, 10, 12, 0);
+        RunScenario("ST-03", () =>
+        {
+            LocalValue input = LocalValue.Create(2026, 7, 10, 12, 0);
 
-        UtcValue result = input.InZone(Stockholm).ToUtc();
+            UtcValue result = input.InZone(Stockholm).ToUtc();
 
-        Assert.Equal(
-            new DateTime(2026, 7, 10, 10, 0, 0, DateTimeKind.Utc),
-            result.ToDateTime());
+            Assert.Equal(
+                new DateTime(2026, 7, 10, 10, 0, 0, DateTimeKind.Utc),
+                result.ToDateTime());
+        });
     }
 
     [Fact]
     public void ST04_OffsetPlusTwo_ConvertsToTenUtc()
     {
-        DateTimeOffset input = new(
-            2026,
-            7,
-            10,
-            12,
-            0,
-            0,
-            TimeSpan.FromHours(2));
+        RunScenario("ST-04", () =>
+        {
+            DateTimeOffset input = new(
+                2026,
+                7,
+                10,
+                12,
+                0,
+                0,
+                TimeSpan.FromHours(2));
 
-        UtcValue result = OffsetValue.FromDateTimeOffset(input).ToUtc();
+            UtcValue result = OffsetValue.FromDateTimeOffset(input).ToUtc();
 
-        Assert.Equal(
-            new DateTimeOffset(2026, 7, 10, 10, 0, 0, TimeSpan.Zero),
-            result.ToDateTimeOffset());
+            Assert.Equal(
+                new DateTimeOffset(2026, 7, 10, 10, 0, 0, TimeSpan.Zero),
+                result.ToDateTimeOffset());
+        });
     }
 
     [Fact]
     public void ST05_InvalidDstTime_IsRejected()
     {
-        LocalValue input = LocalValue.Create(2026, 3, 29, 2, 30);
+        RunScenario("ST-05", () =>
+        {
+            LocalValue input = LocalValue.Create(2026, 3, 29, 2, 30);
 
-        Assert.Throws<InvalidTimeError>(() => input.InZone(Stockholm));
+            Assert.Throws<InvalidTimeError>(() => input.InZone(Stockholm));
+        });
     }
 
     [Fact]
     public void ST06_AmbiguousDstTime_IsRejected()
     {
-        LocalValue input = LocalValue.Create(2026, 10, 25, 2, 30);
+        RunScenario("ST-06", () =>
+        {
+            LocalValue input = LocalValue.Create(2026, 10, 25, 2, 30);
 
-        Assert.Throws<AmbiguousTimeError>(() => input.InZone(Stockholm));
+            Assert.Throws<AmbiguousTimeError>(() => input.InZone(Stockholm));
+        });
+    }
+
+    private void RunScenario(string testId, Action scenario)
+    {
+        try
+        {
+            scenario();
+            _summary.RecordPassed(testId);
+        }
+        catch
+        {
+            _summary.RecordFailed(testId);
+            throw;
+        }
     }
 
     private static TimeZoneInfo FindStockholmTimeZone()
