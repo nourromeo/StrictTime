@@ -1,0 +1,10 @@
+Standard .NET test run summary
+================================================
+Not generated yet.
+
+Run all tests from Visual Studio Test Explorer or execute:
+dotnet test .\StrictTime.sln
+
+The StandardDotNet.Tests assembly will overwrite this file with
+NET-01 through NET-06, totals, duration, environment information,
+and a UTC generation timestamp.
