@@ -49,6 +49,12 @@ public sealed class TestRunSummaryFixture : IDisposable
             $"Generated (UTC): {DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)}");
         report.AppendLine(
             $"Duration: {_stopwatch.Elapsed.TotalSeconds.ToString("F3", CultureInfo.InvariantCulture)} seconds");
+        report.AppendLine(
+            $"OS: {System.Runtime.InteropServices.RuntimeInformation.OSDescription}");
+        report.AppendLine(
+            $".NET runtime: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
+        report.AppendLine(
+            $"Local time zone: {TimeZoneInfo.Local.Id}");
         report.AppendLine();
 
         for (int number = 1; number <= ExpectedTestCount; number++)
