@@ -43,11 +43,11 @@ Run the comparison project from Visual Studio, or run only the StrictTime scenar
 dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --strict
 ```
 
-The runner automatically overwrites `docs/experiments/strict-time/strict-time-output.txt`. The observations remain separate from the standard .NET output so that the two raw result sets are independently traceable.
+The runner automatically overwrites `docs/experiments/strict-time/strict-time-output.txt`. The observations remain separate from the standard .NET output so that the two raw result sets are independently traceable. The output also records the generation time, operating system, .NET runtime, .NET SDK, process architecture, local time zone, and Git commit.
 
 ## Run the repeatable tests
 
-The repository-level `global.json` selects `Microsoft.Testing.Platform` for the xUnit v3 test project. The test project's `testconfig.json` enables an official TRX report with a stable filename.
+The repository-level `global.json` selects `Microsoft.Testing.Platform` for both xUnit v3 test projects. Each project has its own `testconfig.json` and stable TRX filename, so the standard and StrictTime evidence remain separate.
 
 Run all tests from Visual Studio Test Explorer, or use:
 
@@ -55,12 +55,12 @@ Run all tests from Visual Studio Test Explorer, or use:
 dotnet test .\StrictTime.sln
 ```
 
-Every complete test run automatically overwrites both files below:
+The `StrictTime.Tests` project automatically overwrites both files below:
 
 - `docs/experiments/strict-time/strict-time-test-output.txt` is the small human-readable summary. It lists `ST-01` through `ST-06`, the counts of succeeded, failed, and not-run tests, the duration, and a UTC generation timestamp.
 - `docs/experiments/strict-time/strict-time-test-results.trx` is the official detailed report produced by Microsoft Testing Platform.
 
-The text summary is written by an xUnit assembly fixture after the test assembly finishes. Its timestamp changes on every complete run, so Visual Studio shows it in Git Changes even when the six tests produce the same successful result. Commit both updated reports together with `strict-time-output.txt` after running them on the project machine.
+The text summary is written by an xUnit assembly fixture after the test assembly finishes. Its timestamp changes on every complete run, so Visual Studio shows it in Git Changes even when the six tests produce the same successful result. Scenario `ST-03` now uses `LocalDateTime.FromDateTime(input)` exactly as the experiment runner does. Commit both updated reports together with `strict-time-output.txt` after running them on the project machine.
 
 ## Sources
 
