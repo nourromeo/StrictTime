@@ -66,6 +66,7 @@ Generated\ Files/
 [Bb]uild[Ll]og.*
 *.trx
 !docs/experiments/strict-time/strict-time-test-results.trx
+!docs/experiments/standard/standard-dotnet-test-results.trx
 
 # NUnit
 *.VisualState.xml
