@@ -1,0 +1,7 @@
+StrictTime test run summary
+================================================
+Status: Waiting for the next local Run All.
+
+This file is overwritten automatically after the StrictTime test assembly
+finishes. The generated report will contain ST-01 through ST-06, totals,
+duration, and a UTC timestamp.
