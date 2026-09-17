@@ -31,4 +31,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="testconfig.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>$(AssemblyName).testconfig.json</TargetPath>
+    </None>
+  </ItemGroup>
+
 </Project>
