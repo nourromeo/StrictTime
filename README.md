@@ -120,19 +120,20 @@ All StrictTime validation exceptions inherit from `StrictTimeException`.
 
 The comparison runner implements the six standard .NET scenarios from step 19 and the matching StrictTime scenarios from step 20. Both sides use the same dates, clock times, offsets, and Stockholm time zone.
 
-Use `--standard` and `--strict` to capture the two raw result sets separately:
+Run the comparison project from Visual Studio or with the command below:
 
 ```powershell
-dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --standard |
-    Tee-Object -FilePath .\docs\experiments\standard\standard-dotnet-output.txt
-
-dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --strict |
-    Tee-Object -FilePath .\docs\experiments\strict-time\strict-time-output.txt
+dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj
 ```
 
-The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`. Their console summary is stored separately in `docs/experiments/strict-time/strict-time-test-output.txt`.
+Each run writes both raw result sets automatically:
 
-Running the comparison project without an option remains available for an interactive demonstration and prints both sections, but documented result files should use the explicit options above.
+- `docs/experiments/standard/standard-dotnet-output.txt`
+- `docs/experiments/strict-time/strict-time-output.txt`
+
+Use `--standard` or `--strict` when only one side should run and be updated.
+
+The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`. Running all tests from Visual Studio Test Explorer or with `dotnet test .\StrictTime.sln` automatically overwrites the official TRX report at `docs/experiments/strict-time/strict-time-test-results.trx`.
 
 - [Standard .NET scenario documentation](docs/experiments/standard/standard-dotnet-scenarios.md)
 - [StrictTime scenario and test documentation](docs/experiments/strict-time/strict-time-scenarios.md)
@@ -156,7 +157,8 @@ StrictTime.sln
 ├── tests/
 │   └── StrictTime.Tests/
 │       ├── StrictTime.Tests.csproj
-│       └── StrictTimeScenarioTests.cs
+│       ├── StrictTimeScenarioTests.cs
+│       └── testconfig.json
 ├── experiments/
 │   └── Standard-StrictTime.Comparison/
 │       ├── Program.cs
@@ -172,5 +174,5 @@ StrictTime.sln
         └── strict-time/
             ├── strict-time-output.txt
             ├── strict-time-scenarios.md
-            └── strict-time-test-output.txt
+            └── strict-time-test-results.trx
 ```
