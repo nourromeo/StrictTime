@@ -9,6 +9,8 @@ Interpretation and comparative judgments are kept in [analysis.md](analysis.md).
 ## Evidence
 
 - [Standard .NET experiment output](../experiments/standard/standard-dotnet-output.txt)
+- [Standard .NET unit-test summary](../experiments/standard/standard-dotnet-test-output.txt)
+- [Standard .NET scenario tests](../../tests/StandardDotNet.Tests/StandardDotNetScenarioTests.cs)
 - [StrictTime experiment output](../experiments/strict-time/strict-time-output.txt)
 - [StrictTime unit-test summary](../experiments/strict-time/strict-time-test-output.txt)
 - [StrictTime scenario tests](../../tests/StrictTime.Tests/StrictTimeScenarioTests.cs)
@@ -320,6 +322,8 @@ The recorded StrictTime test run contained six tests, all of which passed:
 | Failed | 0 |
 | Not run | 0 |
 
-These automated tests verify the six StrictTime behaviors only. The standard .NET observations were produced by the experiment runner and saved as output, but they are not currently asserted by matching unit tests.
+A separate `StandardDotNet.Tests` project now contains six matching assertions for `NET-01` through `NET-06`. Its checked-in summary is currently a placeholder and must be replaced by the next complete local `Run All` execution before its pass counts are cited as measured results.
 
-One path difference is also recorded: scenario 03 uses `LocalDateTime.FromDateTime(input)` in the experiment runner but `LocalDateTime.Create(...)` in the unit test. Both produced the same local clock value, but the test does not reproduce that factory call exactly.
+Scenario 03 has also been aligned: both the StrictTime experiment runner and its unit test now construct the zone-free value with `LocalDateTime.FromDateTime(input)`.
+
+The comparison runner is configured to embed the exact operating system description, .NET runtime, .NET SDK, process architecture, local time zone, and Git commit in newly generated raw outputs. The historical outputs currently checked in must be regenerated locally before those fields can replace the incomplete environment entries above.
