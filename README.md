@@ -123,19 +123,19 @@ The comparison runner implements the six standard .NET scenarios from step 19 an
 Use `--standard` and `--strict` to capture the two raw result sets separately:
 
 ```powershell
-dotnet run --project .\\experiments\\StrictTime.Comparison\\StrictTime.Comparison.csproj -- --standard |
-    Tee-Object -FilePath .\\docs\\experiments\\standard-dotnet-output.txt
+dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --standard |
+    Tee-Object -FilePath .\docs\experiments\standard\standard-dotnet-output.txt
 
-dotnet run --project .\\experiments\\StrictTime.Comparison\\StrictTime.Comparison.csproj -- --strict |
-    Tee-Object -FilePath .\\docs\\experiments\\strict-time-output.txt
+dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --strict |
+    Tee-Object -FilePath .\docs\experiments\strict-time\strict-time-output.txt
 ```
 
-The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`. Their console summary is stored separately in `docs/experiments/strict-time-test-output.txt`.
+The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`. Their console summary is stored separately in `docs/experiments/strict-time/strict-time-test-output.txt`.
 
 Running the comparison project without an option remains available for an interactive demonstration and prints both sections, but documented result files should use the explicit options above.
 
-- [Standard .NET scenario documentation](docs/experiments/standard-dotnet-scenarios.md)
-- [StrictTime scenario and test documentation](docs/experiments/strict-time-scenarios.md)
+- [Standard .NET scenario documentation](docs/experiments/standard/standard-dotnet-scenarios.md)
+- [StrictTime scenario and test documentation](docs/experiments/strict-time/strict-time-scenarios.md)
 
 ## Project structure
 
@@ -158,7 +158,7 @@ StrictTime.sln
 │       ├── StrictTime.Tests.csproj
 │       └── StrictTimeScenarioTests.cs
 ├── experiments/
-│   └── StrictTime.Comparison/
+│   └── Standard-StrictTime.Comparison/
 │       ├── Program.cs
 │       ├── ScenarioObservation.cs
 │       ├── StandardDotNetScenarios.cs
@@ -166,8 +166,11 @@ StrictTime.sln
 │       └── StrictTime.Comparison.csproj
 └── docs/
     └── experiments/
-        ├── standard-dotnet-output.txt
-        ├── standard-dotnet-scenarios.md
-        ├── strict-time-scenarios.md
-        └── strict-time-test-output.txt
+        ├── standard/
+        │   ├── standard-dotnet-output.txt
+        │   └── standard-dotnet-scenarios.md
+        └── strict-time/
+            ├── strict-time-output.txt
+            ├── strict-time-scenarios.md
+            └── strict-time-test-output.txt
 ```
