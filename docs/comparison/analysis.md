@@ -2,163 +2,193 @@
 
 This document completes steps 31–34 of the graduation-project plan. It interprets the factual observations in [final-comparison.md](final-comparison.md).
 
-The analysis is symmetrical: it records what standard .NET prevented or handled correctly, what it left to the programmer, what StrictTime prevented, and what StrictTime did not prevent. This avoids treating rejection by StrictTime as an automatic improvement.
+## Objective comparison criteria
 
-## Analysis rule
+A result is not considered better merely because StrictTime throws an exception. The comparison uses the following criteria:
 
-StrictTime is considered safer in a scenario only when it prevents an unclear or unsafe operation without rejecting a fully specified valid input.
+1. **Correctness:** did the operation return the expected instant from the information supplied?
+2. **Missing-information control:** did the API prevent an undeclared machine-zone or time-basis assumption?
+3. **Mandatory versus optional detection:** must the risk be resolved before the operation continues, or is detection available only when the caller requests it?
+4. **Detection point:** was the problem found at construction, import, comparison, conversion, or zone binding?
+5. **Failure specificity:** did the error identify the time-domain cause rather than only report a general argument error?
+6. **Preservation of valid behavior:** did the prototype accept fully specified valid input and match the correct standard result?
 
-Three outcomes are possible:
+Three comparative outcomes are used:
 
-1. **StrictTime safer:** it blocks an unsafe assumption or unresolved ambiguity that standard .NET permits.
-2. **Equal correctness, different API clarity:** both approaches produce the same correct result.
-3. **Both protect the conversion:** both reject the unsafe operation, while one may provide clearer guidance or a more specific failure.
+- **StrictTime provides an observed safety advantage:** it blocks an unsafe assumption or unresolved ambiguity that the tested standard operation permits.
+- **Equal safety and correctness in the tested path:** both approaches produce or reject the same outcome at the same logical stage.
+- **Control scenario:** both produce the same valid result, so the scenario demonstrates absence of regression rather than superiority.
 
-## Balanced scenario judgments
+## Scenario-by-scenario judgments
 
-| Scenario | Standard .NET protection | Standard .NET limitation | StrictTime protection | StrictTime limitation | Comparative judgment |
-| --- | --- | --- | --- | --- | --- |
-| **01: Unspecified to UTC** | It completed the requested conversion using documented machine-local semantics. | It did not require the caller to declare the intended source zone, so the result depended on machine configuration. | It rejected an unspecified value at the UTC boundary. | The caller must perform an additional explicit conversion path. | **StrictTime safer:** it prevented a machine-dependent assumption. |
-| **02: Local compared with UTC** | It provided a valid equality operation for two `DateTime` values. | The equality operation did not require a common time basis and returned `True` for different meanings with equal ticks. | Separate types and validation prevented the unnormalized mixed comparison. | The programmer must explicitly assign a zone and normalize before comparison. | **StrictTime safer:** it required comparable instants. |
-| **03: Explicit zone conversion** | It required the source zone in the selected conversion overload and returned the correct instant. | Other, less explicit APIs remain available if the programmer chooses them. | Its normal local-to-UTC path includes explicit zone binding and returned the correct instant. | It did not improve the numerical result of the already-safe standard operation. | **Equal correctness:** StrictTime made the intended path more explicit. |
-| **04: Offset to UTC** | `DateTimeOffset` preserved the offset and returned the correct instant. | A numeric offset does not identify a named time zone. | A dedicated offset type preserved the same distinction and returned the correct instant. | It also cannot infer a named zone from an offset. | **Equal correctness:** StrictTime mainly improved type separation. |
-| **05: Nonexistent DST time** | `IsInvalidTime` identified the risk and conversion rejected it. | A zone-free `DateTime` could be created, and the programmer must use a zone-aware operation for the issue to surface. | Zone binding automatically rejected the invalid clock with a domain-specific exception. | A zone-free `LocalDateTime` could still be created; detection was not earlier than zone binding. | **Both protected the conversion:** StrictTime provided clearer guidance and failure classification, not earlier detection. |
-| **06: Ambiguous DST time** | `IsAmbiguousTime` and `GetAmbiguousTimeOffsets` exposed the two possibilities. | Conversion still completed and selected standard time if the caller did not resolve the ambiguity. | Zone binding rejected the ambiguity and selected no offset. | The prototype has no API for choosing the earlier or later occurrence. | **StrictTime safer:** it prevented silent selection of one possible instant. |
+| Scenario | What standard .NET did | What StrictTime did | Precise judgment |
+| --- | --- | --- | --- |
+| **01: Unspecified to UTC** | `ToUniversalTime` treated `Unspecified` as machine-local and returned a machine-dependent UTC value | The UTC factory rejected a value that was not already marked `Utc` | **Observed boundary-safety advantage**, with a qualification: the calls were not identical operations, and StrictTime cannot verify real-world intent if a caller falsely labels a value |
+| **02: Local and UTC mixing** | Equality compared ticks and returned `True` without requiring a common time basis | Machine-local import into the zone-free local type was rejected; a valid Stockholm value was normalized before comparison | **Observed safety advantage in the tested path**, but the rejection occurred during import, not during a mixed comparison |
+| **03: Explicit zone conversion** | The explicit overload received Stockholm and returned `10:00Z` | The typed local-to-zoned-to-UTC path returned `10:00Z` | **Equal correctness and safety for the tested operations; control scenario** |
+| **04: Offset to UTC** | `DateTimeOffset` preserved the instant and returned `10:00Z` | The wrapper preserved the same instant and returned `10:00Z` | **Equal correctness and safety; control scenario with no observed additional protection** |
+| **05: Nonexistent DST time** | Zone-free construction succeeded; the explicit Stockholm conversion rejected the invalid time with `ArgumentException` | Zone-free construction succeeded; Stockholm binding rejected it with `InvalidLocalTimeException` | **Equal prevention at the same logical stage; StrictTime’s demonstrated advantage was failure specificity** |
+| **06: Ambiguous DST time** | Explicit checks exposed both offsets, but conversion did not require a choice and applied standard time | Zone binding rejected the unresolved ambiguity and chose no offset | **Observed safety advantage under the project criterion that ambiguity must be resolved explicitly; the prototype lacks a resolution API** |
 
 ## Step 31: What StrictTime successfully prevented
 
-### Machine-dependent interpretation
+### Direct admission of an unspecified value to the UTC type
 
-Scenario 01 showed that StrictTime prevented an unspecified value from entering a UTC type. The caller must first give the value an explicit meaning.
+Scenario 01 showed that `UtcDateTime.FromDateTime` did not accept an `Unspecified` value. This prevents the tested direct path from replacing missing meaning with the machine-local zone.
 
-### Comparison before normalization
+This is a boundary guarantee, not proof that the supplied UTC label is true. A caller can still provide incorrectly labelled data or bypass the library.
 
-Scenario 02 showed that StrictTime prevented a local clock and a UTC instant from being treated as directly comparable. The local value had to be assigned a zone and converted first.
+### The tested unnormalized comparison path
 
-### Silent resolution of ambiguity
+Scenario 02 showed two different protections:
 
-Scenario 06 showed that StrictTime prevented the conversion API from selecting one of two possible instants without an explicit resolution policy.
+- `LocalDateTime.FromDateTime` rejected a machine-dependent `DateTimeKind.Local` value.
+- The type model exposes no direct equality operation between `LocalDateTime` and `UtcDateTime`.
 
-### Incompatible `DateTimeKind` values at typed boundaries
+The runtime experiment directly demonstrated the first protection and then demonstrated a normalized UTC-to-UTC comparison. It did not execute or record a compiler-failure test for mixed-type equality.
 
-The factories rejected values whose `DateTimeKind` did not match the receiving StrictTime type. The declared time meaning therefore became part of API validation rather than only a programming convention.
+### Automatic resolution of an ambiguous local time
 
-## What standard .NET handled or prevented correctly
+Scenario 06 showed that StrictTime would not construct a zoned instant from an ambiguous clock value. The caller could not continue without handling the ambiguity outside the current prototype.
 
-### Fully specified zone conversion
+The advantage is not that .NET lacks ambiguity detection. Standard .NET detected the ambiguity and returned both possible offsets. The difference is that its tested conversion method did not make explicit resolution mandatory.
 
-In scenario 03, the explicit `TimeZoneInfo.ConvertTimeToUtc` overload received the Stockholm zone and produced the correct UTC result.
+## What the tested standard .NET APIs handled correctly
+
+### Explicit named-zone conversion
+
+Scenario 03 demonstrated that `TimeZoneInfo.ConvertTimeToUtc(input, stockholm)` was already explicit and correct. StrictTime did not improve the result or demonstrate stronger protection in that case.
 
 ### Offset conversion
 
-In scenario 04, `DateTimeOffset` already contained enough information to identify the instant and produced the correct result.
+Scenario 04 demonstrated that `DateTimeOffset` already represented an offset-bearing value and preserved its instant correctly. StrictTime added no observed validation or information in that scenario.
 
-### Nonexistent DST time
+### Nonexistent local time
 
-In scenario 05, standard .NET exposed the invalid clock through `IsInvalidTime` and rejected conversion. StrictTime did not discover this condition earlier; it made the zone-binding path and exception category clearer.
+Scenario 05 demonstrated that the tested `TimeZoneInfo` path both exposed the invalid clock through `IsInvalidTime` and rejected conversion. StrictTime rejected it at the same logical point, when zone rules were applied.
 
 ### Ambiguity inspection
 
-In scenario 06, standard .NET provided APIs that reported the ambiguity and returned both possible offsets. The limitation was not absence of detection capability, but that the programmer had to request and act on it.
+Scenario 06 demonstrated that `IsAmbiguousTime` and `GetAmbiguousTimeOffsets` can identify the ambiguity and expose both candidates. The limitation was the absence of a mandatory resolution step in the tested conversion call, not the absence of detection capability.
 
-## What standard .NET left to the programmer
+## What standard .NET left to the caller in the tested cases
 
-- Choosing an explicit source zone instead of relying on machine-local conversion semantics.
-- Normalizing local and UTC values before equality comparison.
-- Calling the ambiguity check before conversion and deciding which offset is intended.
-- Selecting the appropriate type and overload for the intended meaning.
+- Avoiding machine-local interpretation when calling `ToUniversalTime` on an `Unspecified` value.
+- Ensuring that `DateTime` values use a common time basis before equality comparison.
+- Calling ambiguity inspection APIs and acting on their result before conversion.
+- Selecting an appropriate type and overload for the intended meaning.
 
-These are not calculation failures. They are places where the flexible API permits the program to continue without enforcing the safer decision.
+These are API-policy differences, not evidence that the standard conversion engine calculates time-zone offsets incorrectly.
 
 ## Step 32: What StrictTime did not prevent
 
+### Incorrectly labelled input
+
+StrictTime validates `DateTime.Kind`, but it cannot prove that a value labelled `Utc` actually represents UTC.
+
 ### Selection of the wrong named zone
 
-StrictTime requires a zone, but it cannot know whether the programmer selected the business-correct zone. Supplying Stockholm when New York was intended remains a caller error.
+The library requires a zone in the local-to-zoned path, but it cannot determine whether the chosen zone matches the business meaning.
 
-### Creation of a zone-free local clock
+### Zone-free local clock construction
 
-`LocalDateTime` intentionally represents a calendar date and clock reading without a zone. Its validity for a particular zone cannot be checked until `InZone` is called.
+`LocalDateTime` intentionally permits a date and clock without a zone. A nonexistent or ambiguous condition cannot be evaluated until a zone is applied.
 
 ### Inferring a named zone from an offset
 
-An offset such as `+02:00` does not uniquely identify a named zone. `OffsetDateTime` preserves this distinction but cannot recover missing zone identity.
+An offset such as `+02:00` does not uniquely identify a named zone. StrictTime preserves the offset distinction but cannot restore missing zone identity.
 
-### Resolution of an ambiguous local time
+### Resolution of ambiguity
 
-The prototype rejects ambiguity but does not let the caller select the earlier or later occurrence. Applications that need such a policy require additional functionality.
+The prototype rejects an ambiguous local time but cannot express “choose the earlier occurrence” or “choose the later occurrence.” This is safer than an automatic fallback under the project’s rule, but incomplete for applications that require a legitimate choice.
 
-### Bypassing the library
+### Use of standard APIs outside the library
 
-Code outside the StrictTime API can still use `DateTime`, `DateTimeOffset`, and `TimeZoneInfo` directly. The current project contains no Roslyn analyzer or project-wide enforcement mechanism.
+The current project has no analyzer or project-wide rule that prevents application code from bypassing StrictTime and using `DateTime`, `DateTimeOffset`, or `TimeZoneInfo` directly.
 
 ### Risks outside the experiment
 
-The library was not evaluated for serialization, database storage, clock injection, distributed systems, all operating systems, or all time zones.
+The experiment does not cover serialization, database mapping, parsing, clock injection, distributed systems, every operating system, every zone, or performance.
 
-## Step 33: Why the results occurred
+## Step 33: Technical reasons for the results
 
 | Observation | Technical reason |
 | --- | --- |
-| Unspecified input was rejected as UTC. | `UtcDateTime.FromDateTime` validates that `DateTime.Kind` is `Utc`. |
-| The machine-local value was rejected. | `LocalDateTime.FromDateTime` accepts a zone-free `Unspecified` value, not a machine-dependent `Local` value. |
-| UTC and local clock values required different operations. | They are represented by separate types and no direct mixed comparison API is exposed. |
-| Explicit Stockholm conversion matched standard .NET. | StrictTime uses the supplied `TimeZoneInfo` rules rather than a separate zone database. |
-| Offset conversion matched standard `DateTimeOffset`. | Both inputs contained a clock value and an offset, which was sufficient to identify the instant. |
-| Both approaches rejected the nonexistent time. | Stockholm's spring-transition rules classify the clock reading as invalid. |
-| StrictTime rejected the ambiguous time while standard conversion completed. | StrictTime treats ambiguity as unresolved input; the standard conversion API can apply its standard-time assumption unless the caller intervenes. |
+| Standard scenario 01 produced a machine-dependent result | `DateTime.ToUniversalTime` treats `Unspecified` as machine-local |
+| StrictTime scenario 01 rejected the input | `UtcDateTime.FromDateTime` requires `DateTimeKind.Utc` |
+| Standard scenario 02 returned `True` | `DateTime` equality compares ticks and does not normalize different `Kind` meanings |
+| StrictTime scenario 02 rejected the imported local value | `LocalDateTime.FromDateTime` requires `DateTimeKind.Unspecified`, not `Local` |
+| Both scenario 03 paths returned the same value | Both ultimately used the supplied `TimeZoneInfo` rules for Stockholm |
+| Both scenario 04 paths returned the same value | The input offset already identified an exact instant; StrictTime wrapped the standard offset-bearing value |
+| Both scenario 05 paths rejected the zone operation | Stockholm’s spring-transition rules classified the local clock as invalid |
+| Standard scenario 06 converted an ambiguous clock | The tested .NET conversion applied its documented standard-time assumption |
+| StrictTime scenario 06 rejected the same clock | `ZonedDateTime.FromLocal` treats ambiguity as unresolved input and throws before conversion |
 
-The principal contribution is therefore API constraint, not a new time-zone calculation engine. StrictTime wraps selected standard .NET capabilities in types and validation rules that make chosen unsafe paths harder to take silently.
+The prototype’s demonstrated contribution is therefore a selected set of API constraints and domain-specific failure categories. It is not a new time-zone database or calculation engine.
 
 ## Step 34: Strengths and weaknesses
 
-### Strengths
+### Strengths demonstrated by the experiment
 
 | Strength | Evidence |
 | --- | --- |
-| Explicit meanings | UTC, local clock, offset, and zoned values use separate types. |
-| Boundary validation | Scenarios 01 and 02 rejected incompatible kinds before the unsafe operation continued. |
-| Safe default for ambiguity | Scenario 06 selected no offset silently. |
-| Preservation of valid behavior | Scenarios 03 and 04 matched the correct standard .NET results. |
-| Specific error categories | Wrong kind, nonexistent time, and ambiguous time have separate exceptions. |
-| Reproducibility | Six unit tests passed and both experiment runners save their observations. |
+| UTC boundary validation | Scenario 01 rejected `Unspecified` at the UTC factory |
+| Protection against the tested mixed-time path | Scenario 02 rejected machine-local import and required normalization before the recorded comparison |
+| Mandatory ambiguity handling | Scenario 06 did not select an offset automatically |
+| Preservation of valid results | Scenarios 03 and 04 matched standard .NET |
+| Domain-specific invalid-time classification | Scenario 05 returned `InvalidLocalTimeException` rather than a general `ArgumentException` |
+| Separate meanings in the public model | UTC, zone-free local, offset, and zoned values use different types |
 
-### Weaknesses
+### Weaknesses and costs
 
 | Weakness | Consequence |
 | --- | --- |
-| More types and explicit steps | The programmer must learn the model and write additional conversion code. |
-| No ambiguity resolver | A valid business decision between the two occurrences cannot be expressed inside the current API. |
-| No project-wide enforcement | Standard APIs can be used directly outside the library. |
-| Dependence on `TimeZoneInfo` | Behavior depends on platform time-zone data and the standard conversion engine. |
-| Limited scenario set | The evidence supports the six selected cases, not every date-and-time problem. |
-| No performance evaluation | Runtime and memory overhead were not measured. |
+| More types and conversion steps | Additional learning and code are required |
+| No ambiguity resolver | Valid earlier/later-occurrence decisions cannot be expressed in the prototype |
+| No project-wide enforcement | Standard APIs remain available outside StrictTime |
+| Dependence on `TimeZoneInfo` | Zone rules and conversion calculations still come from the platform |
+| Limited scenario set | The evidence supports the six cases only |
+| No performance evaluation | Runtime and memory cost were not measured |
 
-## Threats to validity
+## Methodological limitations discovered during review
 
-### Construct validity
+### The paired calls are not identical in scenarios 01 and 02
 
-The study defines a safer result as either correct conversion from explicit information or rejection of unclear, invalid, or unresolved input. A different definition that prioritizes convenience or automatic fallback could judge the trade-off differently.
+Scenario 01 compares a standard conversion call with a StrictTime UTC-factory validation. Scenario 02 compares standard equality with a StrictTime import guard followed by a normalized comparison. These are relevant safety paths, but the report must describe the different stages rather than call them identical operations.
 
-### Internal validity
+### The result model uses an overloaded “Accepted” field
 
-The same fixed values and zones were used for both approaches, reducing input differences. However, StrictTime was designed by the study author, so the chosen scenarios may favor the risks the prototype was designed to prevent.
+In different scenarios, `Accepted` can refer to import, conversion, or zone binding. In scenario 02, one import is rejected but the scenario then continues through a valid path. The documentation must therefore name the exact operation that was accepted or rejected instead of interpreting the field as success or failure of the whole scenario.
 
-### External validity
+### Automated tests cover StrictTime only
 
-The executions cover six scenarios, the Stockholm zone, a `net10.0` target, and a Windows-compatible environment. The findings must not be generalized to every zone, operating system, framework version, storage mechanism, or application.
+All six recorded unit tests verify StrictTime behavior. The standard .NET results are generated and saved by the experiment runner but are not asserted by corresponding automated tests. This limits the strength of the reproducibility claim.
 
-### Reliability and reproducibility
+### Scenario 03 test and experiment use different construction calls
 
-The scenario inputs are fixed, the source code is available, raw output is stored, and six automated tests passed. Reproduction is weakened because the raw comparison output did not capture the exact OS version, SDK version, or Git commit. These values should be included in a future rerun.
+The experiment uses `LocalDateTime.FromDateTime(input)`, while the unit test uses `LocalDateTime.Create(...)`. Both lead to the same zone-free local value, but the unit test does not reproduce the experiment path exactly.
+
+### Environment metadata is incomplete
+
+The raw output does not include the exact operating-system version, .NET SDK version, or Git commit. The result remains inspectable, but exact reproduction is weaker than it would be with those fields recorded.
 
 ## Evidence relevant to the research question
 
-The evidence supports a limited conclusion for the later report:
+Within the six tested cases:
 
-- StrictTime prevented the selected machine-zone assumption, mixed-time comparison, and silent ambiguity resolution.
-- StrictTime preserved the correct outcomes of explicit zone and offset conversions.
-- For the nonexistent DST time, both approaches rejected conversion; StrictTime improved API guidance and error specificity rather than detection timing.
-- The prototype improves safety only when application code uses its types and remains within the tested scope.
+- StrictTime demonstrated additional enforcement in scenarios 01, 02, and 06, subject to the operation-stage qualifications above.
+- StrictTime produced the same correct results as standard .NET in scenarios 03 and 04; these cases demonstrate compatibility, not superiority.
+- Both approaches rejected the tested nonexistent-time conversion in scenario 05; StrictTime’s observed improvement was a more specific domain exception, not earlier detection or stronger prevention.
+- The results support the claim that selected unsafe paths can be made harder to take through constrained types and validation rules.
+- The results do not support a claim that StrictTime is generally more correct than .NET or safer in every date-and-time operation.
 
-This section is evidence for the final answer to the research question; the final report should phrase that answer together with the literature review and the stated limitations.
+The final report should use these bounded claims together with the literature review and the stated threats to validity.
+
+## Verification references
+
+- [Microsoft: `DateTime.ToUniversalTime`](https://learn.microsoft.com/dotnet/api/system.datetime.touniversaltime)
+- [Microsoft: `DateTime` equality](https://learn.microsoft.com/dotnet/api/system.datetime.op_equality)
+- [Microsoft: `TimeZoneInfo.ConvertTimeToUtc`](https://learn.microsoft.com/dotnet/api/system.timezoneinfo.converttimetoutc)
+- [Microsoft: `TimeZoneInfo.IsInvalidTime`](https://learn.microsoft.com/dotnet/api/system.timezoneinfo.isinvalidtime)
+- [Microsoft: `TimeZoneInfo.IsAmbiguousTime`](https://learn.microsoft.com/dotnet/api/system.timezoneinfo.isambiguoustime)
+- [Microsoft: `DateTimeOffset.ToUniversalTime`](https://learn.microsoft.com/dotnet/api/system.datetimeoffset.touniversaltime)
