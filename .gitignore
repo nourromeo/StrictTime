@@ -61,10 +61,11 @@ bld/
 # Visual Studio 2017 auto generated files
 Generated\ Files/
 
-# MSTest test Results
+# Test results
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 *.trx
+!docs/experiments/strict-time/strict-time-test-results.trx
 
 # NUnit
 *.VisualState.xml
