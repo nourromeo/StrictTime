@@ -37,25 +37,25 @@ The third and fourth scenarios are positive controls. StrictTime must accept the
 
 ## Run the experiment
 
-From the repository root in PowerShell:
+Run the comparison project from Visual Studio, or run only the StrictTime scenarios from the repository root:
 
 ```powershell
-dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --strict |
-    Tee-Object -FilePath .\docs\experiments\strict-time\strict-time-output.txt
+dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --strict
 ```
 
-The `--strict` option runs only the StrictTime scenarios. The observations are saved separately from the standard .NET output so that the two raw result sets remain independently traceable.
+The runner automatically overwrites `docs/experiments/strict-time/strict-time-output.txt`. The observations remain separate from the standard .NET output so that the two raw result sets are independently traceable.
 
 ## Run the repeatable tests
 
-The repository-level `global.json` selects `Microsoft.Testing.Platform`, which is required for the xUnit v3 test project when `dotnet test` is executed with the .NET 10 SDK.
+The repository-level `global.json` selects `Microsoft.Testing.Platform` for the xUnit v3 test project. The test project's `testconfig.json` enables an official TRX report with a stable filename.
+
+Run all tests from Visual Studio Test Explorer, or use:
 
 ```powershell
-dotnet test .\StrictTime.sln |
-    Tee-Object -FilePath .\docs\experiments\strict-time\strict-time-test-output.txt
+dotnet test .\StrictTime.sln
 ```
 
-The test run is the measured verification. The expected results in this document must not be reported as observed results until the command has completed successfully. Commit `strict-time-output.txt` and `strict-time-test-output.txt` after running them on the project machine.
+Every complete test run automatically overwrites `docs/experiments/strict-time/strict-time-test-results.trx`. The TRX report records individual results, totals, failures, skipped tests, and durations. Commit the updated report together with `strict-time-output.txt` after running them on the project machine.
 
 ## Sources
 
