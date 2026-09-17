@@ -6,7 +6,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StrictTime", "src\StrictTim
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StrictTime.Tests", "tests\StrictTime.Tests\StrictTime.Tests.csproj", "{A6F9B4F6-96B7-4E96-8B16-C334C5213405}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StrictTime.Comparison", "experiments\StrictTime.Comparison\StrictTime.Comparison.csproj", "{D882E8D0-C62B-487A-80D0-0C159C56F137}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StrictTime.Comparison", "experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj", "{D882E8D0-C62B-487A-80D0-0C159C56F137}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
