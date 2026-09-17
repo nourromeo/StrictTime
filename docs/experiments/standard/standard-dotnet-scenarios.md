@@ -4,7 +4,7 @@
 
 This experiment implements step 19 of the graduation-project plan. It records how the standard .NET date and time APIs behave before the same inputs are evaluated with StrictTime in step 20.
 
-This is an experiment runner, not a unit-test suite. It uses only `DateTime`, `DateTimeOffset`, and `TimeZoneInfo`. No StrictTime type is referenced.
+The experiment runner and its matching unit-test project use only `DateTime`, `DateTimeOffset`, and `TimeZoneInfo`. No StrictTime type is referenced. The runner records readable observations, while the tests assert the six expected standard .NET behaviors automatically.
 
 ## Comparison rules
 
@@ -50,7 +50,22 @@ Run the comparison project from Visual Studio, or run only the standard scenario
 dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --standard
 ```
 
-The runner automatically overwrites `docs/experiments/standard/standard-dotnet-output.txt`. The generated output records the local machine time-zone identifier and every observed result. Commit the updated file after the experiment so the measured results remain reproducible and can later be placed beside the StrictTime results.
+The runner automatically overwrites `docs/experiments/standard/standard-dotnet-output.txt`. In addition to every observed result, the output records the generation time, operating system, .NET runtime, .NET SDK, process architecture, local time zone, and Git commit.
+
+## Run the repeatable standard .NET tests
+
+Run all tests from Visual Studio Test Explorer, or use:
+
+```powershell
+dotnet test .\StrictTime.sln
+```
+
+The separate `StandardDotNet.Tests` project asserts `NET-01` through `NET-06` and automatically writes:
+
+- `docs/experiments/standard/standard-dotnet-test-output.txt`: readable per-scenario status, totals, duration, UTC timestamp, and basic environment data.
+- `docs/experiments/standard/standard-dotnet-test-results.trx`: the detailed Microsoft Testing Platform report.
+
+Commit these two generated files together with `standard-dotnet-output.txt` after the run.
 
 ## Sources
 
