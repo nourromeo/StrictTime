@@ -1,0 +1,9 @@
+{
+  "platformOptions": {
+    "resultDirectory": "../../../../../docs/experiments/standard"
+  },
+  "commandLineOptions": {
+    "report-trx": true,
+    "report-trx-filename": "standard-dotnet-test-results.trx"
+  }
+}
