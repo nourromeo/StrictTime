@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using StrictTime.Comparison;
 
@@ -35,7 +37,8 @@ if (runStandard)
     string output = FormatExperiment(
         "Standard .NET time experiment",
         "Step 19: standard .NET scenarios",
-        StandardDotNetScenarios.RunAll());
+        StandardDotNetScenarios.RunAll(),
+        repositoryRoot);
 
     Console.Write(output);
     SaveOutput(
@@ -60,7 +63,8 @@ if (runStrict)
     string output = FormatExperiment(
         "StrictTime time experiment",
         "Step 20: StrictTime scenarios",
-        StrictTimeScenarios.RunAll());
+        StrictTimeScenarios.RunAll(),
+        repositoryRoot);
 
     Console.Write(output);
     SaveOutput(
@@ -76,13 +80,15 @@ if (runStrict)
 static string FormatExperiment(
     string experimentTitle,
     string sectionTitle,
-    IReadOnlyList<ScenarioObservation> observations)
+    IReadOnlyList<ScenarioObservation> observations,
+    string repositoryRoot)
 {
     StringBuilder builder = new();
 
     builder.AppendLine(experimentTitle);
     builder.AppendLine(new string('=', 48));
     builder.AppendLine();
+    AppendEnvironment(builder, repositoryRoot);
     builder.AppendLine(sectionTitle);
     builder.AppendLine(new string('-', 48));
 
@@ -99,6 +105,73 @@ static string FormatExperiment(
     }
 
     return builder.ToString();
+}
+
+static void AppendEnvironment(
+    StringBuilder builder,
+    string repositoryRoot)
+{
+    builder.AppendLine("Execution environment");
+    builder.AppendLine(new string('-', 48));
+    builder.AppendLine(
+        $"Generated (UTC): {DateTimeOffset.UtcNow:O}");
+    builder.AppendLine($"OS: {RuntimeInformation.OSDescription}");
+    builder.AppendLine(
+        $".NET runtime: {RuntimeInformation.FrameworkDescription}");
+    builder.AppendLine(
+        $".NET SDK: {TryReadCommand(repositoryRoot, "dotnet", "--version")}");
+    builder.AppendLine(
+        $"Process architecture: {RuntimeInformation.ProcessArchitecture}");
+    builder.AppendLine($"Local time zone: {TimeZoneInfo.Local.Id}");
+    builder.AppendLine(
+        $"Git commit: {TryReadCommand(repositoryRoot, "git", "rev-parse", "HEAD")}");
+    builder.AppendLine();
+}
+
+static string TryReadCommand(
+    string workingDirectory,
+    string fileName,
+    params string[] arguments)
+{
+    try
+    {
+        ProcessStartInfo startInfo = new(fileName)
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+
+        foreach (string argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        using Process? process = Process.Start(startInfo);
+
+        if (process is null)
+        {
+            return "Unavailable";
+        }
+
+        string output = process.StandardOutput.ReadToEnd().Trim();
+
+        if (!process.WaitForExit(5000))
+        {
+            process.Kill(entireProcessTree: true);
+            return "Unavailable (command timed out)";
+        }
+
+        return process.ExitCode == 0 && output.Length > 0
+            ? output
+            : "Unavailable";
+    }
+    catch
+    {
+        return "Unavailable";
+    }
 }
 
 static void SaveOutput(
