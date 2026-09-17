@@ -244,7 +244,7 @@ input.InZone(stockholm)
 
 ### Factual comparison
 
-Both approaches allowed construction of a zone-free clock value, because its validity depends on the zone later applied. Both rejected the operation when Stockholm’s rules were evaluated. StrictTime did not detect the condition earlier and did not prevent an operation that the tested .NET conversion allowed. Its observed difference was a domain-specific exception that distinguished a nonexistent local time from other argument errors.
+Both approaches allowed the zone-free clock value to be created. When the value was evaluated using Stockholm’s time-zone rules, both approaches rejected it because 02:30 did not exist on that date. StrictTime did not detect the problem earlier or provide additional prevention in this scenario. Its demonstrated difference was a domain-specific InvalidLocalTimeException, while the tested .NET conversion threw the more general ArgumentException.
 
 This result applies to the tested `TimeZoneInfo.ConvertTimeToUtc` path and must not be generalized to every .NET conversion API.
 
