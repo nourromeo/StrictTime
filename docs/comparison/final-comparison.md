@@ -1,19 +1,19 @@
 # Final comparison results
 
-## Purpose and separation from analysis
+## Purpose
 
-This document completes step 30 of the graduation-project plan. It records the experimental setup and the factual results of six paired scenarios: one execution with standard .NET date-and-time APIs and one execution with StrictTime.
+This document completes step 30 of the graduation-project plan. It records the inputs, operations, and observed results of six paired scenarios using standard .NET date-and-time APIs and StrictTime.
 
-Interpretation, benefits, limitations, and comparative judgments are kept in [analysis.md](analysis.md). This separation makes it possible to distinguish what was observed from what was concluded.
+Interpretation and comparative judgments are kept in [analysis.md](analysis.md). The wording in this file is deliberately limited to what the experiment actually executed and observed.
 
 ## Evidence
-
-The comparison is based on generated output and executable tests:
 
 - [Standard .NET experiment output](../experiments/standard/standard-dotnet-output.txt)
 - [StrictTime experiment output](../experiments/strict-time/strict-time-output.txt)
 - [StrictTime unit-test summary](../experiments/strict-time/strict-time-test-output.txt)
 - [StrictTime scenario tests](../../tests/StrictTime.Tests/StrictTimeScenarioTests.cs)
+- [Standard .NET scenario runner](../../experiments/Standard-StrictTime.Comparison/StandardDotNetScenarios.cs)
+- [StrictTime scenario runner](../../experiments/Standard-StrictTime.Comparison/StrictTimeScenarios.cs)
 
 ## Recorded execution environment
 
@@ -25,30 +25,26 @@ The comparison is based on generated output and executable tests:
 | Machine time-zone identifier observed by the standard runner | `W. Europe Standard Time` |
 | Named zone requested by the scenarios | `Europe/Stockholm`, with `W. Europe Standard Time` fallback |
 | StrictTime unit-test run | `2026-09-17T20:58:10.9273099Z`; duration `0.418` seconds |
-| Operating system | A Windows-compatible run is evidenced by the recorded Windows zone identifier; the exact OS version was not captured |
-| Exact .NET SDK version | Not pinned or written into the raw output; only the `net10.0` target is recorded |
+| Exact operating-system version | Not captured in the raw output |
+| Exact .NET SDK version | Not captured; only the `net10.0` target is recorded |
 | Exact Git commit used for the recorded run | Not embedded in the raw output |
 
-The missing OS, SDK, and commit details are documented rather than reconstructed after the run. A future rerun can add them to the generated output.
+## How the results are recorded
 
-## Result fields
+The following stages are distinguished because they are not equivalent:
 
-Each scenario records:
+1. **Value construction:** whether a date-and-clock value can exist before a zone is attached.
+2. **Risky operation:** the conversion, import, comparison, or zone binding being examined.
+3. **Detection point:** the exact stage at which a risk is reported.
+4. **Final outcome:** a returned value or a thrown exception.
 
-1. the risk being examined;
-2. the fixed input;
-3. the exact standard .NET operation;
-4. the matching StrictTime operation;
-5. the expected safe behavior used by the project;
-6. the actual result for each approach;
-7. the point at which a risk was detected or left undetected;
-8. the executable test that verifies the StrictTime behavior.
+The word “rejected” refers to the named risky operation, not necessarily to construction of the original zone-free value or to the entire scenario.
 
-## Scenario 01: Unspecified value converted to UTC
+## Scenario 01: Unspecified value treated as UTC
 
-### Risk examined
+### Question tested
 
-A date and clock value has no declared time-zone meaning. Converting it to UTC may depend on an unstated machine setting.
+What happens when a clock value without declared UTC or zone meaning is passed into a path that is expected to produce a UTC value?
 
 ### Fixed input
 
@@ -57,46 +53,35 @@ A date and clock value has no declared time-zone meaning. Converting it to UTC m
 DateTimeKind.Unspecified
 ```
 
-### Operations
-
-Standard .NET:
+### Standard .NET operation and result
 
 ```csharp
 input.ToUniversalTime()
 ```
 
-StrictTime:
+The operation completed without warning or exception. Because the input was `Unspecified`, the tested API treated it as machine-local time. On the experiment machine, whose local zone was `W. Europe Standard Time`, the result was `2026-07-10 10:00:00Z`.
+
+### StrictTime operation and result
 
 ```csharp
 UtcDateTime.FromDateTime(input)
 ```
 
-### Expected safe behavior
+The UTC factory rejected the value with `TimeKindException` because its `Kind` was not `Utc`. No machine-local zone was used by this operation.
 
-The missing meaning must not be replaced silently by the machine-local time zone. The caller should be required to state whether the value is UTC or a local clock value belonging to a specific zone.
+### Factual comparison
 
-### Actual standard .NET result
+The two calls are related but not identical operations: standard .NET performed a conversion, while StrictTime validated whether the input was already a confirmed UTC value. The experiment therefore demonstrates that StrictTime blocks direct admission of an unspecified value at its UTC type boundary. It does not demonstrate that StrictTime can verify the programmer’s real-world intent if the input is falsely labelled.
 
-The operation was accepted. No warning or exception was produced. The experiment machine's local zone was assumed, and the value became `2026-07-10 10:00:00Z`.
-
-### Actual StrictTime result
-
-The operation was rejected immediately with `TimeKindException`. No machine-local zone was assumed.
-
-### Detection point
-
-- Standard .NET: the missing meaning was not reported.
-- StrictTime: detected at the `UtcDateTime.FromDateTime` boundary.
-
-### Executable evidence
+### Executable StrictTime evidence
 
 `ST01_UnspecifiedDateTime_CannotBecomeUtcImplicitly`
 
-## Scenario 02: UTC and local values compared directly
+## Scenario 02: UTC and machine-local values mixed before normalization
 
-### Risk examined
+### Question tested
 
-Two values show the same clock reading but represent different time bases. A direct comparison may report equality without first converting both values to comparable instants.
+Can two `DateTime` values with the same clock ticks but different `Kind` meanings be compared directly, and how does StrictTime prevent an equivalent unnormalized path?
 
 ### Fixed input
 
@@ -105,49 +90,46 @@ UTC value:   2026-07-10 12:00:00, DateTimeKind.Utc
 Local value: 2026-07-10 12:00:00, DateTimeKind.Local
 ```
 
-### Operations
-
-Standard .NET:
+### Standard .NET operation and result
 
 ```csharp
 utc == local
 ```
 
-StrictTime:
+The comparison completed without warning or exception and returned `True`. The equality operator compared the clock ticks and did not require the values to be normalized to a common time basis.
+
+### StrictTime operations and results
 
 ```csharp
 UtcDateTime.FromDateTime(utcInput)
 LocalDateTime.FromDateTime(machineLocalInput)
 ```
 
-The valid StrictTime comparison path then assigned `Europe/Stockholm` to a local 12:00 clock value and converted it to UTC before comparison.
+The UTC value was accepted. Importing the machine-local value into `LocalDateTime` was rejected with `TimeKindException`, because that type accepts a zone-free `Unspecified` clock value rather than a machine-dependent `Local` value.
 
-### Expected safe behavior
+The scenario then used the valid path:
 
-Values with different time meanings should not be compared as instants until the local clock has a declared zone and both values use a common basis.
+```csharp
+LocalDateTime.Create(2026, 7, 10, 12, 0)
+    .InZone(stockholm)
+    .ToUtc()
+```
 
-### Actual standard .NET result
+The Stockholm clock converted to `10:00Z`. It was then compared with `12:00Z`, and the result was `False`.
 
-The direct comparison was accepted and returned `True`. The equality operator compared the internal clock ticks without requiring normalization.
+### Factual comparison
 
-### Actual StrictTime result
+StrictTime did not detect an error during a mixed comparison, because no mixed-type comparison was executed. It stopped the tested unsafe path earlier by rejecting the machine-local import. Its public model also exposes no direct equality operation between `LocalDateTime` and `UtcDateTime`; the runtime experiment itself verifies the import guard and the normalized comparison, not a compiler diagnostic.
 
-The machine-local `DateTime` was rejected with `TimeKindException`. After the local clock was explicitly assigned to Stockholm, it converted to `10:00Z`, which was not equal to `12:00Z`.
-
-### Detection point
-
-- Standard .NET: no warning or exception was produced.
-- StrictTime: the incompatible local value was rejected when it entered the typed API.
-
-### Executable evidence
+### Executable StrictTime evidence
 
 `ST02_UtcAndLocalClock_MustBeNormalizedBeforeComparison`
 
 ## Scenario 03: Explicit Stockholm conversion
 
-### Risk examined
+### Question tested
 
-A valid local clock value must be converted using the intended source time zone rather than a machine default.
+Do both approaches preserve a correct result when the local clock and its source zone are supplied explicitly?
 
 ### Fixed input
 
@@ -157,15 +139,15 @@ DateTimeKind.Unspecified
 Zone: Europe/Stockholm
 ```
 
-### Operations
-
-Standard .NET:
+### Standard .NET operation and result
 
 ```csharp
 TimeZoneInfo.ConvertTimeToUtc(input, stockholm)
 ```
 
-StrictTime:
+The operation accepted the input and returned `2026-07-10 10:00:00Z`.
+
+### StrictTime operation and result
 
 ```csharp
 LocalDateTime.FromDateTime(input)
@@ -173,27 +155,21 @@ LocalDateTime.FromDateTime(input)
     .ToUtc()
 ```
 
-### Expected safe behavior
+The operation accepted the input and returned `2026-07-10 10:00:00Z`.
 
-Both approaches should accept the fully specified valid input and return `2026-07-10 10:00:00Z`.
+### Factual comparison
 
-### Actual results
+Both tested paths required the source zone and produced the same correct instant. No safety advantage was observed for StrictTime in this scenario. StrictTime expressed the stages through separate domain types, while the tested .NET overload expressed the source value and zone in one conversion call. This scenario is a control showing that the prototype preserves correct explicit conversion behavior.
 
-Both standard .NET and StrictTime accepted the operation and returned `10:00Z`.
-
-### Detection point
-
-No error existed to detect. The source zone was supplied before conversion in both approaches.
-
-### Executable evidence
+### Executable StrictTime evidence
 
 `ST03_ExplicitStockholmZone_ConvertsLocalNoonToTenUtc`
 
 ## Scenario 04: Offset value converted to UTC
 
-### Risk examined
+### Question tested
 
-A clock value with a numeric offset identifies an instant, but the offset must not be treated as the identity of a named time zone.
+Do both approaches preserve the instant represented by a clock value with a numeric offset?
 
 ### Fixed input
 
@@ -201,41 +177,35 @@ A clock value with a numeric offset identifies an instant, but the offset must n
 2026-07-10T12:00:00+02:00
 ```
 
-### Operations
-
-Standard .NET:
+### Standard .NET operation and result
 
 ```csharp
 input.ToUniversalTime()
 ```
 
-StrictTime:
+The `DateTimeOffset` value was converted to `2026-07-10T10:00:00+00:00` while preserving the same instant.
+
+### StrictTime operation and result
 
 ```csharp
 OffsetDateTime.FromDateTimeOffset(input).ToUtc()
 ```
 
-### Expected safe behavior
+The value was converted to `2026-07-10T10:00:00+00:00`.
 
-Both approaches should preserve the `+02:00` offset information and return `2026-07-10 10:00:00Z`.
+### Factual comparison
 
-### Actual results
+Both approaches had sufficient information and produced the same correct result. Standard .NET already used the offset-aware `DateTimeOffset` type. The experiment observed no additional validation, information, or safety benefit from StrictTime in this case. Its benefit here is limited to consistency with the prototype’s wider type model. Neither approach can infer a unique named time zone from `+02:00` alone.
 
-Both standard .NET and StrictTime accepted the value and returned `10:00Z`.
-
-### Detection point
-
-No invalid value existed to detect. Both approaches had enough information to identify the instant.
-
-### Executable evidence
+### Executable StrictTime evidence
 
 `ST04_OffsetPlusTwo_ConvertsToTenUtc`
 
 ## Scenario 05: Nonexistent local time during the spring DST transition
 
-### Risk examined
+### Question tested
 
-On 29 March 2026, the Stockholm clock moves forward. The local clock reading 02:30 does not exist and must not be converted into an instant.
+What happens when the zone-free clock reading `02:30` is bound to Stockholm on a date when that reading does not exist?
 
 ### Fixed input
 
@@ -244,47 +214,49 @@ On 29 March 2026, the Stockholm clock moves forward. The local clock reading 02:
 Zone: Europe/Stockholm
 ```
 
-### Operations
+### Standard .NET operations and results
 
-Standard .NET:
+The zone-free `DateTime` value was constructed successfully. The following zone check returned `True`:
 
 ```csharp
 stockholm.IsInvalidTime(input)
+```
+
+The following conversion then threw `ArgumentException`:
+
+```csharp
 TimeZoneInfo.ConvertTimeToUtc(input, stockholm)
 ```
 
-StrictTime:
+### StrictTime operations and results
+
+The zone-free value was also constructed successfully:
 
 ```csharp
 LocalDateTime.Create(2026, 3, 29, 2, 30)
-    .InZone(stockholm)
 ```
 
-### Expected safe behavior
+Binding that value to Stockholm threw `InvalidLocalTimeException`:
 
-The zone-free clock value may exist as data, but binding it to Stockholm must be rejected because the reading does not exist in that zone.
+```csharp
+input.InZone(stockholm)
+```
 
-### Actual standard .NET result
+### Factual comparison
 
-`IsInvalidTime` returned `True`. The conversion was rejected with `ArgumentException`.
+Both approaches allowed construction of a zone-free clock value, because its validity depends on the zone later applied. Both rejected the operation when Stockholm’s rules were evaluated. StrictTime did not detect the condition earlier and did not prevent an operation that the tested .NET conversion allowed. Its observed difference was a domain-specific exception that distinguished a nonexistent local time from other argument errors.
 
-### Actual StrictTime result
+This result applies to the tested `TimeZoneInfo.ConvertTimeToUtc` path and must not be generalized to every .NET conversion API.
 
-`LocalDateTime` could be created. Binding it to Stockholm was rejected with `InvalidLocalTimeException`.
-
-### Detection point
-
-Both approaches detected the problem when the local clock was evaluated against the zone, not when the zone-free clock value was created.
-
-### Executable evidence
+### Executable StrictTime evidence
 
 `ST05_InvalidDstTime_IsRejected`
 
 ## Scenario 06: Ambiguous local time during the autumn DST transition
 
-### Risk examined
+### Question tested
 
-On 25 October 2026, the Stockholm clock repeats 02:30. The clock value can therefore identify two different instants and must not become one definite instant without a resolution decision.
+Does conversion require the caller to resolve a local clock reading that maps to two possible instants?
 
 ### Fixed input
 
@@ -294,58 +266,52 @@ Zone: Europe/Stockholm
 Possible offsets: +01:00 and +02:00
 ```
 
-### Operations
-
-Standard .NET:
+### Standard .NET operations and results
 
 ```csharp
 stockholm.IsAmbiguousTime(input)
 stockholm.GetAmbiguousTimeOffsets(input)
+```
+
+The explicit checks reported the ambiguity and returned both possible offsets. The conversion call nevertheless completed:
+
+```csharp
 TimeZoneInfo.ConvertTimeToUtc(input, stockholm)
 ```
 
-StrictTime:
+It applied the standard-time assumption and returned `2026-10-25 01:30:00Z`.
+
+### StrictTime operation and result
 
 ```csharp
 LocalDateTime.Create(2026, 10, 25, 2, 30)
     .InZone(stockholm)
 ```
 
-### Expected safe behavior
+Zone binding threw `AmbiguousLocalTimeException`. No offset was selected.
 
-The ambiguity should either be rejected or require the caller to choose one of the two offsets explicitly.
+### Factual comparison
 
-### Actual standard .NET result
+Standard .NET provided APIs that detected the ambiguity, so the experiment must not describe the condition as undetectable. The observed limitation was that the conversion API did not require the caller to resolve it and applied a documented default. StrictTime made unresolved ambiguity a blocking condition. The current prototype does not provide a method for selecting the earlier or later occurrence.
 
-The ambiguity check returned `True` and exposed both possible offsets. Conversion nevertheless completed, assumed standard time, and returned `2026-10-25 01:30:00Z`.
-
-### Actual StrictTime result
-
-Zone binding was rejected with `AmbiguousLocalTimeException`. No offset was selected.
-
-### Detection point
-
-- Standard .NET: ambiguity was visible only through an explicit check; the conversion API still completed.
-- StrictTime: the operation stopped during zone binding.
-
-### Executable evidence
+### Executable StrictTime evidence
 
 `ST06_AmbiguousDstTime_IsRejected`
 
 ## Compact factual matrix
 
-| Scenario | Standard .NET accepted the final operation | Standard .NET detection | StrictTime accepted the final operation | StrictTime detection |
-| --- | ---: | --- | ---: | --- |
-| 01 | Yes | None | No | `TimeKindException` at UTC creation |
-| 02 | Yes | None | No | `TimeKindException` at the typed boundary |
-| 03 | Yes | No error present | Yes | No error present |
-| 04 | Yes | No error present | Yes | No error present |
-| 05 | No | Invalid-zone check and conversion | No | `InvalidLocalTimeException` during zone binding |
-| 06 | Yes | Ambiguity check reported risk, but conversion completed | No | `AmbiguousLocalTimeException` during zone binding |
+| Scenario | Standard .NET observed result | StrictTime observed result | Observed difference |
+| --- | --- | --- | --- |
+| 01 | `Unspecified` was treated as machine-local and converted | UTC factory rejected `Unspecified` | StrictTime guarded its UTC type boundary; the calls were not identical operations |
+| 02 | Equal ticks compared as `True` despite different `Kind` values | Machine-local import was rejected; normalized instants compared as `False` | StrictTime prevented the tested unnormalized path before comparison |
+| 03 | Explicit Stockholm conversion returned `10:00Z` | Explicit Stockholm conversion returned `10:00Z` | No safety advantage observed; control scenario |
+| 04 | Offset conversion returned `10:00Z` | Offset conversion returned `10:00Z` | No additional safety or information observed; control scenario |
+| 05 | Zone-free construction succeeded; Stockholm conversion was rejected | Zone-free construction succeeded; Stockholm binding was rejected | Same logical detection stage; StrictTime used a more specific exception |
+| 06 | Ambiguity was detectable, but conversion applied the standard-time default | Zone binding rejected unresolved ambiguity | StrictTime required resolution, but supplied no resolver |
 
-## Test verification
+## Test verification and limits
 
-The repeatable StrictTime test run recorded:
+The recorded StrictTime test run contained six tests, all of which passed:
 
 | Result | Count |
 | --- | ---: |
@@ -354,4 +320,6 @@ The repeatable StrictTime test run recorded:
 | Failed | 0 |
 | Not run | 0 |
 
-The test run verifies that the six StrictTime behaviors are reproducible in the recorded test environment. It does not by itself establish safety for every date-and-time use case.
+These automated tests verify the six StrictTime behaviors only. The standard .NET observations were produced by the experiment runner and saved as output, but they are not currently asserted by matching unit tests.
+
+One path difference is also recorded: scenario 03 uses `LocalDateTime.FromDateTime(input)` in the experiment runner but `LocalDateTime.Create(...)` in the unit test. Both produced the same local clock value, but the test does not reproduce that factory call exactly.
