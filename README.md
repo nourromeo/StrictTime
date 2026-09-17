@@ -142,6 +142,8 @@ The timestamp makes the text summary appear in Git Changes after every complete 
 
 - [Standard .NET scenario documentation](docs/experiments/standard/standard-dotnet-scenarios.md)
 - [StrictTime scenario and test documentation](docs/experiments/strict-time/strict-time-scenarios.md)
+- [Final comparison table](docs/comparison/final-comparison.md)
+- [Analysis of results](docs/comparison/analysis.md)
 
 ## Project structure
 
@@ -173,6 +175,9 @@ StrictTime.sln
 │       ├── StrictTimeScenarios.cs
 │       └── StrictTime.Comparison.csproj
 └── docs/
+    ├── comparison/
+    │   ├── analysis.md
+    │   └── final-comparison.md
     └── experiments/
         ├── standard/
         │   ├── standard-dotnet-output.txt
