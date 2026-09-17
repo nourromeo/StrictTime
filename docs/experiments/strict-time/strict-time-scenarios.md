@@ -40,8 +40,8 @@ The third and fourth scenarios are positive controls. StrictTime must accept the
 From the repository root in PowerShell:
 
 ```powershell
-dotnet run --project .\experiments\StrictTime.Comparison\StrictTime.Comparison.csproj -- --strict |
-    Tee-Object -FilePath .\docs\experiments\strict-time-output.txt
+dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --strict |
+    Tee-Object -FilePath .\docs\experiments\strict-time\strict-time-output.txt
 ```
 
 The `--strict` option runs only the StrictTime scenarios. The observations are saved separately from the standard .NET output so that the two raw result sets remain independently traceable.
@@ -52,7 +52,7 @@ The repository-level `global.json` selects `Microsoft.Testing.Platform`, which i
 
 ```powershell
 dotnet test .\StrictTime.sln |
-    Tee-Object -FilePath .\docs\experiments\strict-time-test-output.txt
+    Tee-Object -FilePath .\docs\experiments\strict-time\strict-time-test-output.txt
 ```
 
 The test run is the measured verification. The expected results in this document must not be reported as observed results until the command has completed successfully. Commit `strict-time-output.txt` and `strict-time-test-output.txt` after running them on the project machine.
