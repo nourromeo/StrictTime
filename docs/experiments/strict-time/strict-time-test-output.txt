@@ -1,7 +1,17 @@
 StrictTime test run summary
 ================================================
-Status: Waiting for the next local Run All.
+Generated (UTC): 2026-09-17T20:58:10.9273099+00:00
+Duration: 0.418 seconds
 
-This file is overwritten automatically after the StrictTime test assembly
-finishes. The generated report will contain ST-01 through ST-06, totals,
-duration, and a UTC timestamp.
+ST-01: Passed
+ST-02: Passed
+ST-03: Passed
+ST-04: Passed
+ST-05: Passed
+ST-06: Passed
+
+Test run summary: Passed!
+  total: 6
+  failed: 0
+  succeeded: 6
+  not run: 0
