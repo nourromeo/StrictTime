@@ -74,9 +74,20 @@ public sealed class StrictTimeScenarioTests
     {
         RunScenario("ST-03", () =>
         {
-            LocalValue input = LocalValue.Create(2026, 7, 10, 12, 0);
+            DateTime dateTimeInput = new(
+                2026,
+                7,
+                10,
+                12,
+                0,
+                0,
+                DateTimeKind.Unspecified);
 
-            UtcValue result = input.InZone(Stockholm).ToUtc();
+            LocalValue input =
+                LocalValue.FromDateTime(dateTimeInput);
+
+            UtcValue result =
+                input.InZone(Stockholm).ToUtc();
 
             Assert.Equal(
                 new DateTime(2026, 7, 10, 10, 0, 0, DateTimeKind.Utc),
