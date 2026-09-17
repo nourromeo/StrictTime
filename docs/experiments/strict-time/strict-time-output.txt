@@ -1,6 +1,16 @@
 StrictTime time experiment
 ================================================
 
+Execution environment
+------------------------------------------------
+Generated (UTC): 2026-09-17T23:05:04.0606855+00:00
+OS: Microsoft Windows 10.0.19045
+.NET runtime: .NET 10.0.12
+.NET SDK: 10.0.401
+Process architecture: X64
+Local time zone: W. Europe Standard Time
+Git commit: 00dafbe6411a7425741501270a1f4087b00a3af3
+
 Step 20: StrictTime scenarios
 ------------------------------------------------
 
