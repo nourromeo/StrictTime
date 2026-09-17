@@ -47,8 +47,8 @@ The runner falls back to the Windows identifier `W. Europe Standard Time` if the
 From the repository root in PowerShell:
 
 ```powershell
-dotnet run --project .\experiments\StrictTime.Comparison\StrictTime.Comparison.csproj -- --standard |
-    Tee-Object -FilePath .\docs\experiments\standard-dotnet-output.txt
+dotnet run --project .\experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj -- --standard |
+    Tee-Object -FilePath .\docs\experiments\standard\standard-dotnet-output.txt
 ```
 
 The `--standard` option runs only the standard .NET scenarios. The generated output records the local machine time-zone identifier and every observed result. That output should be committed after the experiment is run so the measured results remain reproducible and can later be placed beside the StrictTime results.
