@@ -133,7 +133,12 @@ Each run writes both raw result sets automatically:
 
 Use `--standard` or `--strict` when only one side should run and be updated.
 
-The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`. Running all tests from Visual Studio Test Explorer or with `dotnet test .\StrictTime.sln` automatically overwrites the official TRX report at `docs/experiments/strict-time/strict-time-test-results.trx`.
+The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`. Running all tests from Visual Studio Test Explorer or with `dotnet test .\StrictTime.sln` automatically overwrites two reports:
+
+- `docs/experiments/strict-time/strict-time-test-output.txt`: a small readable summary with every scenario, totals, duration, and a UTC timestamp.
+- `docs/experiments/strict-time/strict-time-test-results.trx`: the official detailed test-platform report.
+
+The timestamp makes the text summary appear in Git Changes after every complete run, even when all result counts remain unchanged.
 
 - [Standard .NET scenario documentation](docs/experiments/standard/standard-dotnet-scenarios.md)
 - [StrictTime scenario and test documentation](docs/experiments/strict-time/strict-time-scenarios.md)
@@ -158,6 +163,7 @@ StrictTime.sln
 │   └── StrictTime.Tests/
 │       ├── StrictTime.Tests.csproj
 │       ├── StrictTimeScenarioTests.cs
+│       ├── TestRunSummaryFixture.cs
 │       └── testconfig.json
 ├── experiments/
 │   └── Standard-StrictTime.Comparison/
@@ -174,5 +180,6 @@ StrictTime.sln
         └── strict-time/
             ├── strict-time-output.txt
             ├── strict-time-scenarios.md
+            ├── strict-time-test-output.txt
             └── strict-time-test-results.trx
 ```
