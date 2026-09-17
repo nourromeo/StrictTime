@@ -120,7 +120,19 @@ All StrictTime validation exceptions inherit from `StrictTimeException`.
 
 The comparison runner implements the six standard .NET scenarios from step 19 and the matching StrictTime scenarios from step 20. Both sides use the same dates, clock times, offsets, and Stockholm time zone.
 
-The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`.
+Use `--standard` and `--strict` to capture the two raw result sets separately:
+
+```powershell
+dotnet run --project .\\experiments\\StrictTime.Comparison\\StrictTime.Comparison.csproj -- --standard |
+    Tee-Object -FilePath .\\docs\\experiments\\standard-dotnet-output.txt
+
+dotnet run --project .\\experiments\\StrictTime.Comparison\\StrictTime.Comparison.csproj -- --strict |
+    Tee-Object -FilePath .\\docs\\experiments\\strict-time-output.txt
+```
+
+The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`. Their console summary is stored separately in `docs/experiments/strict-time-test-output.txt`.
+
+Running the comparison project without an option remains available for an interactive demonstration and prints both sections, but documented result files should use the explicit options above.
 
 - [Standard .NET scenario documentation](docs/experiments/standard-dotnet-scenarios.md)
 - [StrictTime scenario and test documentation](docs/experiments/strict-time-scenarios.md)
@@ -154,6 +166,8 @@ StrictTime.sln
 │       └── StrictTime.Comparison.csproj
 └── docs/
     └── experiments/
+        ├── standard-dotnet-output.txt
         ├── standard-dotnet-scenarios.md
-        └── strict-time-scenarios.md
+        ├── strict-time-scenarios.md
+        └── strict-time-test-output.txt
 ```

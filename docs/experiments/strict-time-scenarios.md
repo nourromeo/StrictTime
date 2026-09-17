@@ -44,7 +44,7 @@ dotnet run --project .\experiments\StrictTime.Comparison\StrictTime.Comparison.c
     Tee-Object -FilePath .\docs\experiments\comparison-output.txt
 ```
 
-The command runs the standard .NET scenarios followed by the StrictTime scenarios and saves both sets of observations in one file.
+The `--strict` option runs only the StrictTime scenarios. The observations are saved separately from the standard .NET output so that the two raw result sets remain independently traceable.
 
 ## Run the repeatable tests
 
@@ -54,7 +54,7 @@ The repository-level `global.json` selects `Microsoft.Testing.Platform`, which i
 dotnet test .\StrictTime.sln
 ```
 
-The test run is the measured verification. The expected results in this document must not be reported as observed results until the command has completed successfully. Commit the generated comparison output and the test result after running them on the project machine.
+The test run is the measured verification. The expected results in this document must not be reported as observed results until the command has completed successfully. Commit `strict-time-output.txt` and `strict-time-test-output.txt` after running them on the project machine.
 
 ## Sources
 
