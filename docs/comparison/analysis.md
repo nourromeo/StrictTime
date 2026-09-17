@@ -160,17 +160,17 @@ Scenario 01 compares a standard conversion call with a StrictTime UTC-factory va
 
 In different scenarios, `Accepted` can refer to import, conversion, or zone binding. In scenario 02, one import is rejected but the scenario then continues through a valid path. The documentation must therefore name the exact operation that was accepted or rejected instead of interpreting the field as success or failure of the whole scenario.
 
-### Automated tests cover StrictTime only
+### Balanced automated tests require one recorded local run
 
-All six recorded unit tests verify StrictTime behavior. The standard .NET results are generated and saved by the experiment runner but are not asserted by corresponding automated tests. This limits the strength of the reproducibility claim.
+Six matching standard .NET tests have been added beside the six StrictTime tests. The standard test summary is still a placeholder until the tests are executed on the project machine. Therefore, the source-level imbalance has been removed, but the standard pass counts must not be cited as measured evidence until the generated summary and TRX report are committed.
 
-### Scenario 03 test and experiment use different construction calls
+### Scenario 03 paths are now aligned
 
-The experiment uses `LocalDateTime.FromDateTime(input)`, while the unit test uses `LocalDateTime.Create(...)`. Both lead to the same zone-free local value, but the unit test does not reproduce the experiment path exactly.
+The StrictTime experiment and its unit test now both use `LocalDateTime.FromDateTime(input)` before binding the value to Stockholm. This removes the earlier construction-path mismatch.
 
-### Environment metadata is incomplete
+### Environment capture is implemented but requires regenerated outputs
 
-The raw output does not include the exact operating-system version, .NET SDK version, or Git commit. The result remains inspectable, but exact reproduction is weaker than it would be with those fields recorded.
+The comparison runner now captures the operating-system description, .NET runtime, .NET SDK, process architecture, local time zone, and Git commit. The existing historical output files must be regenerated on the project machine before the recorded comparison can cite those values.
 
 ## Evidence relevant to the research question
 
