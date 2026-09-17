@@ -55,11 +55,20 @@ Run all tests from Visual Studio Test Explorer, or use:
 dotnet test .\StrictTime.sln
 ```
 
-Every complete test run automatically overwrites `docs/experiments/strict-time/strict-time-test-results.trx`. The TRX report records individual results, totals, failures, skipped tests, and durations. Commit the updated report together with `strict-time-output.txt` after running them on the project machine.
+Every complete test run automatically overwrites both files below:
+
+- `docs/experiments/strict-time/strict-time-test-output.txt` is the small human-readable summary. It lists `ST-01` through `ST-06`, the counts of succeeded, failed, and not-run tests, the duration, and a UTC generation timestamp.
+- `docs/experiments/strict-time/strict-time-test-results.trx` is the official detailed report produced by Microsoft Testing Platform.
+
+The text summary is written by an xUnit assembly fixture after the test assembly finishes. Its timestamp changes on every complete run, so Visual Studio shows it in Git Changes even when the six tests produce the same successful result. Commit both updated reports together with `strict-time-output.txt` after running them on the project machine.
 
 ## Sources
 
-Microsoft documentation checked on 2026-09-16:
+Documentation checked on 2026-09-17:
+
+- [xUnit shared context: assembly fixtures](https://xunit.net/docs/shared-context#assembly-fixture)
+
+Microsoft date and time documentation checked on 2026-09-16:
 
 - [DateTime.ToUniversalTime](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.touniversaltime?view=net-10.0)
 - [DateTime equality operator](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.op_equality?view=net-10.0)
