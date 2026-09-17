@@ -1,0 +1,9 @@
+{
+  "platformOptions": {
+    "resultDirectory": "../../../../../docs/experiments/strict-time"
+  },
+  "commandLineOptions": {
+    "report-trx": true,
+    "report-trx-filename": "strict-time-test-results.trx"
+  }
+}
