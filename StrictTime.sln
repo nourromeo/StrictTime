@@ -8,6 +8,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StrictTime.Tests", "tests\S
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StrictTime.Comparison", "experiments\Standard-StrictTime.Comparison\StrictTime.Comparison.csproj", "{D882E8D0-C62B-487A-80D0-0C159C56F137}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StandardDotNet.Tests", "tests\StandardDotNet.Tests\StandardDotNet.Tests.csproj", "{4EE8F732-AD3B-43A1-9B65-E7E3F14923C1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,10 +28,10 @@ Global
 		{D882E8D0-C62B-487A-80D0-0C159C56F137}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D882E8D0-C62B-487A-80D0-0C159C56F137}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D882E8D0-C62B-487A-80D0-0C159C56F137}.Release|Any CPU.Build.0 = Release|Any CPU
-		{B58C65AB-8BB5-4DB0-9B2B-FA4A6EA6A18D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{B58C65AB-8BB5-4DB0-9B2B-FA4A6EA6A18D}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{B58C65AB-8BB5-4DB0-9B2B-FA4A6EA6A18D}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{B58C65AB-8BB5-4DB0-9B2B-FA4A6EA6A18D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4EE8F732-AD3B-43A1-9B65-E7E3F14923C1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4EE8F732-AD3B-43A1-9B65-E7E3F14923C1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4EE8F732-AD3B-43A1-9B65-E7E3F14923C1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4EE8F732-AD3B-43A1-9B65-E7E3F14923C1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
