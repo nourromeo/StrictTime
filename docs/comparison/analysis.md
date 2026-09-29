@@ -160,9 +160,9 @@ Scenario 01 compares a standard conversion call with a StrictTime UTC-factory va
 
 In different scenarios, `Accepted` can refer to import, conversion, or zone binding. In scenario 02, one import is rejected but the scenario then continues through a valid path. The documentation must therefore name the exact operation that was accepted or rejected instead of interpreting the field as success or failure of the whole scenario.
 
-### Balanced automated tests require one recorded local run
+### Standard .NET test execution is not yet recorded
 
-Six matching standard .NET tests have been added beside the six StrictTime tests. The standard test summary is still a placeholder until the tests are executed on the project machine. Therefore, the source-level imbalance has been removed, but the standard pass counts must not be cited as measured evidence until the generated summary and TRX report are committed.
+Six matching standard .NET tests have been added beside the six StrictTime tests. However, the checked-in `standard-dotnet-test-output.txt` still says that a run has not been generated, and there is no checked-in TRX report for `StandardDotNet.Tests`. The comparison-runner output records NET-01 through NET-06, but it is not a test-run summary. The previously shared six-pass test screenshot records the StrictTime tests, not the standard .NET test project. Therefore, do not report StandardDotNet test pass counts as measured until that test project is run and its generated summary and TRX report are saved.
 
 ### Scenario 03 paths are now aligned
 
