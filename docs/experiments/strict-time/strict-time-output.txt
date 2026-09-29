@@ -3,13 +3,13 @@ StrictTime time experiment
 
 Execution environment
 ------------------------------------------------
-Generated (UTC): 2026-09-17T23:07:08.9635100+00:00
+Generated (UTC): 2026-09-29T21:44:11.7236716+00:00
 OS: Microsoft Windows 10.0.19045
 .NET runtime: .NET 10.0.12
 .NET SDK: 10.0.401
 Process architecture: X64
 Local time zone: W. Europe Standard Time
-Git commit: 20463aca417a3dc648f7b63049cc1a14d8179534
+Git commit: 0dbc7c088cf8513b188d5a59a7fe7dbaab6dd14a
 
 Step 20: StrictTime scenarios
 ------------------------------------------------

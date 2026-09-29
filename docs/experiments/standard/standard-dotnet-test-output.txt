@@ -1,10 +1,20 @@
 Standard .NET test run summary
 ================================================
-Not generated yet.
+Generated (UTC): 2026-09-29T23:05:17.0864082+00:00
+Duration: 0.870 seconds
+OS: Microsoft Windows 10.0.19045
+.NET runtime: .NET 10.0.12
+Local time zone: W. Europe Standard Time
 
-Run all tests from Visual Studio Test Explorer or execute:
-dotnet test .\StrictTime.sln
+NET-01: Passed
+NET-02: Passed
+NET-03: Passed
+NET-04: Passed
+NET-05: Passed
+NET-06: Passed
 
-The StandardDotNet.Tests assembly will overwrite this file with
-NET-01 through NET-06, totals, duration, environment information,
-and a UTC generation timestamp.
+Test run summary: Passed!
+  total: 6
+  failed: 0
+  succeeded: 6
+  not run: 0
