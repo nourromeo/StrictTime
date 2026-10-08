@@ -26,10 +26,12 @@ Interpretation and comparative judgments are kept in [analysis.md](analysis.md).
 | Test platform | Microsoft Testing Platform; TRX extension `2.4.0` |
 | Machine time-zone identifier observed by the standard runner | `W. Europe Standard Time` |
 | Named zone requested by the scenarios | `Europe/Stockholm`, with `W. Europe Standard Time` fallback |
-| StrictTime unit-test run | `2026-09-17T20:58:10.9273099Z`; duration `0.418` seconds |
-| Exact operating-system version | Not captured in the raw output |
-| Exact .NET SDK version | Not captured; only the `net10.0` target is recorded |
-| Exact Git commit used for the recorded run | Not embedded in the raw output |
+| Standard .NET test run | 29 September 2026; 6 passed, 0 failed |
+| StrictTime test run | 29 September 2026; 6 passed, 0 failed |
+| OS | `Microsoft Windows 10.0.19045` |
+| .NET runtime | `.NET 10.0.12` |
+| SDK and architecture in comparison logs | `10.0.401`, `X64` |
+| Git commit recorded in comparison logs | `0dbc7c088cf8513b188d5a59a7fe7dbaab6dd14a` |
 
 ## How the results are recorded
 
@@ -300,6 +302,20 @@ Standard .NET provided APIs that detected the ambiguity, so the experiment must 
 
 `ST06_AmbiguousDstTime_IsRejected`
 
+## Demonstrated contribution of StrictTime
+
+The purpose of the study was to examine **where strict type boundaries and mandatory checks change behavior**, not to claim that .NET calculates time incorrectly.
+
+| Evidence | Scenarios | Observation |
+| --- | --- | --- |
+| Additional validation at selected boundaries | 01, 02, 06 | StrictTime rejected an unspecified value at its UTC-import boundary (01), rejected machine-local import before a normalized comparison (02), and blocked unresolved autumn DST ambiguity (06) |
+| Correctness controls | 03, 04 | With an explicit time zone or offset, both returned the same correct UTC instant. This confirms preserved valid behavior, **not additional safety** |
+| More specific diagnostic | 05 | Both paths rejected a nonexistent Stockholm time at the same logical stage; StrictTime used a domain-specific exception |
+
+**The operations compared in 01 and 02 are not identical.** The conclusions concern the tested paths and import guards, not equivalent method-to-method benchmarks. StrictTime did not detect the invalid time earlier in 05, and in 06 it has no built-in method to select the earlier or later valid occurrence.
+
+These results support a limited claim: particular implicit assumptions or unresolved choices can be made harder to pass through the prototype's API. The study did not measure real-world defect rates, usability, performance, or general superiority over .NET.
+
 ## Compact factual matrix
 
 | Scenario | Standard .NET observed result | StrictTime observed result | Observed difference |
@@ -313,17 +329,12 @@ Standard .NET provided APIs that detected the ambiguity, so the experiment must 
 
 ## Test verification and limits
 
-The recorded StrictTime test run contained six tests, all of which passed:
+The checked-in test summaries from 29 September 2026 show:
 
-| Result | Count |
-| --- | ---: |
-| Total | 6 |
-| Succeeded | 6 |
-| Failed | 0 |
-| Not run | 0 |
+| Test project | Total | Passed | Failed | Not run |
+| --- | ---: | ---: | ---: | ---: |
+| StandardDotNet.Tests | 6 | 6 | 0 | 0 |
+| StrictTime.Tests | 6 | 6 | 0 | 0 |
+| **Combined** | **12** | **12** | **0** | **0** |
 
-A separate `StandardDotNet.Tests` project now contains six matching assertions for `NET-01` through `NET-06`. Its checked-in summary is currently a placeholder and must be replaced by the next complete local `Run All` execution before its pass counts are cited as measured results.
-
-Scenario 03 has also been aligned: both the StrictTime experiment runner and its unit test now construct the zone-free value with `LocalDateTime.FromDateTime(input)`.
-
-The comparison runner is configured to embed the exact operating system description, .NET runtime, .NET SDK, process architecture, local time zone, and Git commit in newly generated raw outputs. The historical outputs currently checked in must be regenerated locally before those fields can replace the incomplete environment entries above.
+Passing tests confirm their **selected assertions**, including tests expecting exceptions. They do not guarantee full safety. The historical comparison and test logs were read for this documentation update; no new test execution was performed. The comparison logs include OS, runtime, SDK, architecture, local zone and a commit ID; the recorded commit ID does not prove the working tree was clean.

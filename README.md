@@ -1,8 +1,22 @@
 # StrictTime
 
-StrictTime is a small .NET library prototype for safer and clearer handling of date and time values.
+StrictTime is a small .NET prototype for making time meaning explicit at selected API boundaries. Its demonstrated contribution is validation policy rather than more accurate time-zone calculations.
 
 The library separates UTC, local, offset, and time-zone-aware values into different types. This makes the meaning of a value explicit and prevents unclear or silent conversions.
+
+## Demonstrated contribution of StrictTime
+
+The purpose of the study was to examine **where strict type boundaries and mandatory checks change behavior**, not to claim that .NET calculates time incorrectly.
+
+| Evidence | Scenarios | Observation |
+| --- | --- | --- |
+| Additional validation at selected boundaries | 01, 02, 06 | StrictTime rejected an unspecified value at its UTC-import boundary (01), rejected machine-local import before a normalized comparison (02), and blocked unresolved autumn DST ambiguity (06) |
+| Correctness controls | 03, 04 | With an explicit time zone or offset, both returned the same correct UTC instant. This confirms preserved valid behavior, **not additional safety** |
+| More specific diagnostic | 05 | Both paths rejected a nonexistent Stockholm time at the same logical stage; StrictTime used a domain-specific exception |
+
+**The operations compared in 01 and 02 are not identical.** The conclusions concern the tested paths and import guards, not equivalent method-to-method benchmarks. StrictTime did not detect the invalid time earlier in 05, and in 06 it has no built-in method to select the earlier or later valid occurrence.
+
+These results support a limited claim: particular implicit assumptions or unresolved choices can be made harder to pass through the prototype's API. The study did not measure real-world defect rates, usability, performance, or general superiority over .NET.
 
 ## Core types
 
@@ -118,7 +132,7 @@ All StrictTime validation exceptions inherit from `StrictTimeException`.
 
 ## Comparison experiment
 
-The comparison runner implements the six standard .NET scenarios from step 19 and the matching StrictTime scenarios from step 20. Both sides use the same dates, clock times, offsets, and Stockholm time zone.
+The comparison runner implements six .NET and six StrictTime scenarios with corresponding inputs. In scenarios 01 and 02 the operations differ, so they are comparisons of workflows rather than identical API calls.
 
 Run the comparison project from Visual Studio or with the command below:
 
@@ -133,10 +147,10 @@ Each run writes both raw result sets automatically:
 
 Use `--standard` or `--strict` when only one side should run and be updated.
 
-The repeatable StrictTime checks are implemented in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs`. Running all tests from Visual Studio Test Explorer or with `dotnet test .\StrictTime.sln` automatically overwrites two reports:
+The automated scenario checks are in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs` and `tests/StandardDotNet.Tests/StandardDotNetScenarioTests.cs`. The checked-in summaries dated 29 September 2026 record six passing tests in each project. Running the full solution may update the configured reports:
 
-- `docs/experiments/strict-time/strict-time-test-output.txt`: a small readable summary with every scenario, totals, duration, and a UTC timestamp.
-- `docs/experiments/strict-time/strict-time-test-results.trx`: the official detailed test-platform report.
+- `docs/experiments/strict-time/strict-time-test-output.txt` and `docs/experiments/standard/standard-dotnet-test-output.txt`: readable test summaries.
+- `docs/experiments/strict-time/strict-time-test-results.trx` and `docs/experiments/standard/standard-dotnet-test-results.trx`: detailed test reports.
 
 The timestamp makes the text summary appear in Git Changes after every complete run, even when all result counts remain unchanged.
 
