@@ -30,6 +30,20 @@ Three comparative outcomes are used:
 | **05: Nonexistent DST time** | Zone-free construction succeeded; the explicit Stockholm conversion rejected the invalid time with `ArgumentException` | Zone-free construction succeeded; Stockholm binding rejected it with `InvalidLocalTimeException` | **Equal prevention at the same logical stage; StrictTime’s demonstrated advantage was failure specificity** |
 | **06: Ambiguous DST time** | Explicit checks exposed both offsets, but conversion did not require a choice and applied standard time | Zone binding rejected the unresolved ambiguity and chose no offset | **Observed safety advantage under the project criterion that ambiguity must be resolved explicitly; the prototype lacks a resolution API** |
 
+## Demonstrated contribution of StrictTime
+
+The purpose of the study was to examine **where strict type boundaries and mandatory checks change behavior**, not to claim that .NET calculates time incorrectly.
+
+| Evidence | Scenarios | Observation |
+| --- | --- | --- |
+| Additional validation at selected boundaries | 01, 02, 06 | StrictTime rejected an unspecified value at its UTC-import boundary (01), rejected machine-local import before a normalized comparison (02), and blocked unresolved autumn DST ambiguity (06) |
+| Correctness controls | 03, 04 | With an explicit time zone or offset, both returned the same correct UTC instant. This confirms preserved valid behavior, **not additional safety** |
+| More specific diagnostic | 05 | Both paths rejected a nonexistent Stockholm time at the same logical stage; StrictTime used a domain-specific exception |
+
+**The operations compared in 01 and 02 are not identical.** The conclusions concern the tested paths and import guards, not equivalent method-to-method benchmarks. StrictTime did not detect the invalid time earlier in 05, and in 06 it has no built-in method to select the earlier or later valid occurrence.
+
+These results support a limited claim: particular implicit assumptions or unresolved choices can be made harder to pass through the prototype's API. The study did not measure real-world defect rates, usability, performance, or general superiority over .NET.
+
 ## Step 31: What StrictTime successfully prevented
 
 ### Direct admission of an unspecified value to the UTC type
@@ -160,17 +174,17 @@ Scenario 01 compares a standard conversion call with a StrictTime UTC-factory va
 
 In different scenarios, `Accepted` can refer to import, conversion, or zone binding. In scenario 02, one import is rejected but the scenario then continues through a valid path. The documentation must therefore name the exact operation that was accepted or rejected instead of interpreting the field as success or failure of the whole scenario.
 
-### Standard .NET test execution is not yet recorded
+### Both test runs are now recorded
 
-Six matching standard .NET tests have been added beside the six StrictTime tests. However, the checked-in `standard-dotnet-test-output.txt` still says that a run has not been generated, and there is no checked-in TRX report for `StandardDotNet.Tests`. The comparison-runner output records NET-01 through NET-06, but it is not a test-run summary. The previously shared six-pass test screenshot records the StrictTime tests, not the standard .NET test project. Therefore, do not report StandardDotNet test pass counts as measured until that test project is run and its generated summary and TRX report are saved.
+The checked-in test summaries dated 29 September 2026 show six passed tests each for StandardDotNet.Tests and StrictTime.Tests, with zero failures or tests not run. These are recorded outcomes for selected scenario assertions, not comprehensive safety verification. No tests were rerun during this documentation revision.
 
 ### Scenario 03 paths are now aligned
 
 The StrictTime experiment and its unit test now both use `LocalDateTime.FromDateTime(input)` before binding the value to Stockholm. This removes the earlier construction-path mismatch.
 
-### Environment capture is implemented but requires regenerated outputs
+### Recorded environment and reproducibility
 
-The comparison runner now captures the operating-system description, .NET runtime, .NET SDK, process architecture, local time zone, and Git commit. The existing historical output files must be regenerated on the project machine before the recorded comparison can cite those values.
+The checked-in comparison outputs dated 29 September 2026 include Windows 10.0.19045, .NET runtime 10.0.12, SDK 10.0.401, X64, local time zone and a Git commit ID. The commit ID does not prove whether uncommitted changes were present during execution.
 
 ## Evidence relevant to the research question
 
