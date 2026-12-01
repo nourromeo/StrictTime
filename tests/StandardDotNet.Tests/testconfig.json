@@ -3,7 +3,7 @@
     "resultDirectory": "../../../../../docs/experiments/standard"
   },
   "commandLineOptions": {
-    "report-trx": true,
-    "report-trx-filename": "standard-dotnet-test-results.trx"
+    "report-xunit-trx": true,
+    "report-xunit-trx-filename": "standard-dotnet-test-results.trx"
   }
 }
