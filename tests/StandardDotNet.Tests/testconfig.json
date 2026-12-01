@@ -1,9 +1,5 @@
 {
   "platformOptions": {
     "resultDirectory": "../../../../../docs/experiments/standard"
-  },
-  "commandLineOptions": {
-    "report-xunit-trx": true,
-    "report-xunit-trx-filename": "standard-dotnet-test-results.trx"
   }
 }
