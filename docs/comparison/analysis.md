@@ -24,7 +24,7 @@ Three comparative outcomes are used:
 | Scenario | What standard .NET did | What StrictTime did | Precise judgment |
 | --- | --- | --- | --- |
 | **01: Unspecified to UTC** | `ToUniversalTime` treated `Unspecified` as machine-local and returned a machine-dependent UTC value | The UTC factory rejected a value that was not already marked `Utc` | **Observed boundary-safety advantage**, with a qualification: the calls were not identical operations, and StrictTime cannot verify real-world intent if a caller falsely labels a value |
-| **02: Local and UTC mixing** | Equality compared ticks and returned `True` without requiring a common time basis | Machine-local import into the zone-free local type was rejected; a valid Stockholm value was normalized before comparison | **Observed safety advantage in the tested path**, but the rejection occurred during import, not during a mixed comparison |
+| **02: Local and UTC mixing** | Direct equality returned `True`; explicit Stockholm normalization returned `10:00Z` and equality `False` | Machine-local import into the zone-free local type was rejected; a valid Stockholm value was normalized before comparison | **Observed safety advantage in the tested path**, but the rejection occurred during import, not during a mixed comparison |
 | **03: Explicit zone conversion** | The explicit overload received Stockholm and returned `10:00Z` | The typed local-to-zoned-to-UTC path returned `10:00Z` | **Equal correctness and safety for the tested operations; control scenario** |
 | **04: Offset to UTC** | `DateTimeOffset` preserved the instant and returned `10:00Z` | The wrapper preserved the same instant and returned `10:00Z` | **Equal correctness and safety; control scenario with no observed additional protection** |
 | **05: Nonexistent DST time** | Zone-free construction succeeded; the explicit Stockholm conversion rejected the invalid time with `ArgumentException` | Zone-free construction succeeded; Stockholm binding rejected it with `InvalidLocalTimeException` | **Equal prevention at the same logical stage; StrictTime’s demonstrated advantage was failure specificity** |
@@ -58,6 +58,8 @@ Scenario 02 showed two different protections:
 
 - `LocalDateTime.FromDateTime` rejected a machine-dependent `DateTimeKind.Local` value.
 - The type model exposes no direct equality operation between `LocalDateTime` and `UtcDateTime`.
+
+In the updated NET-02 run, direct equality returned `True`. The local clock fields were then explicitly reinterpreted as `Unspecified` using `DateTime.SpecifyKind(local, DateTimeKind.Unspecified)` and converted with `TimeZoneInfo.ConvertTimeToUtc(clockTime, stockholm)`. The result was `10:00Z`, and comparison with `12:00Z` returned `False`, matching ST-02 after normalization. This reinterpretation assumes the clock reading belongs to Stockholm; it is not a general conversion of arbitrary machine-local values. The observed difference is enforcement at the import boundary, not the ability to calculate the correct instant.
 
 The runtime experiment directly demonstrated the first protection and then demonstrated a normalized UTC-to-UTC comparison. It did not execute or record a compiler-failure test for mixed-type equality.
 
@@ -130,7 +132,7 @@ The experiment does not cover serialization, database mapping, parsing, clock in
 | --- | --- |
 | Standard scenario 01 produced a machine-dependent result | `DateTime.ToUniversalTime` treats `Unspecified` as machine-local |
 | StrictTime scenario 01 rejected the input | `UtcDateTime.FromDateTime` requires `DateTimeKind.Utc` |
-| Standard scenario 02 returned `True` | `DateTime` equality compares ticks and does not normalize different `Kind` meanings |
+| Standard scenario 02 direct equality returned `True` | `DateTime` equality compares ticks and does not normalize different `Kind` meanings |
 | StrictTime scenario 02 rejected the imported local value | `LocalDateTime.FromDateTime` requires `DateTimeKind.Unspecified`, not `Local` |
 | Both scenario 03 paths returned the same value | Both ultimately used the supplied `TimeZoneInfo` rules for Stockholm |
 | Both scenario 04 paths returned the same value | The input offset already identified an exact instant; StrictTime wrapped the standard offset-bearing value |
@@ -168,7 +170,7 @@ The prototype’s demonstrated contribution is therefore a selected set of API c
 
 ### The paired calls are not identical in scenarios 01 and 02
 
-Scenario 01 compares a standard conversion call with a StrictTime UTC-factory validation. Scenario 02 compares standard equality with a StrictTime import guard followed by a normalized comparison. These are relevant safety paths, but the report must describe the different stages rather than call them identical operations.
+Scenario 01 compares a standard conversion call with a StrictTime UTC-factory validation. Scenario 02 compares standard direct equality with a StrictTime import guard, and both paths also perform a normalized comparison. These are relevant safety paths, but the report must describe the different stages rather than call them identical operations.
 
 ### The result model uses an overloaded “Accepted” field
 
@@ -176,7 +178,7 @@ In different scenarios, `Accepted` can refer to import, conversion, or zone bind
 
 ### Both test runs are now recorded
 
-The checked-in test summaries dated 29 September 2026 show six passed tests each for StandardDotNet.Tests and StrictTime.Tests, with zero failures or tests not run. These are recorded outcomes for selected scenario assertions, not comprehensive safety verification. No tests were rerun during this documentation revision.
+The checked-in test summaries dated 1 December 2026 show six passed tests each for StandardDotNet.Tests and StrictTime.Tests, with zero failures or tests not run. These are recorded outcomes for selected scenario assertions, not comprehensive safety verification. Both projects were rerun on 1 December 2026; the updated results are committed in `687bf23`.
 
 ### Scenario 03 paths are now aligned
 
@@ -184,7 +186,7 @@ The StrictTime experiment and its unit test now both use `LocalDateTime.FromDate
 
 ### Recorded environment and reproducibility
 
-The checked-in comparison outputs dated 29 September 2026 include Windows 10.0.19045, .NET runtime 10.0.12, SDK 10.0.401, X64, local time zone and a Git commit ID. The commit ID does not prove whether uncommitted changes were present during execution.
+The checked-in comparison outputs dated 1 December 2026 include Windows 10.0.19045, .NET runtime 10.0.15, SDK 11.0.100, X64, local time zone and a Git commit ID. The commit ID does not prove whether uncommitted changes were present during execution.
 
 ## Evidence relevant to the research question
 
