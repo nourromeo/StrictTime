@@ -15,7 +15,7 @@ internal static class StandardDotNetScenarios
         return
         [
             RunUnspecifiedConversion(),
-            RunMixedKindComparison(),
+            RunMixedKindComparison(stockholm),
             RunExplicitTimeZoneConversion(stockholm),
             RunOffsetConversion(),
             RunInvalidDstTime(stockholm),
@@ -39,21 +39,24 @@ internal static class StandardDotNetScenarios
                 $"Local zone: {TimeZoneInfo.Local.Id}; result: {Describe(converted)}");
     }
 
-    private static ScenarioObservation RunMixedKindComparison()
+    private static ScenarioObservation RunMixedKindComparison(TimeZoneInfo stockholm)
     {
         DateTime utc = new(2026, 7, 10, 12, 0, 0, DateTimeKind.Utc);
         DateTime local = new(2026, 7, 10, 12, 0, 0, DateTimeKind.Local);
         bool areEqual = utc == local;
+        DateTime clockTime = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        DateTime converted = TimeZoneInfo.ConvertTimeToUtc(clockTime, stockholm);
+        bool normalizedEqual = utc == converted;
 
         return new(
             "NET-02",
-            "UTC and Local DateTime values compared directly",
+            "UTC and Local DateTime values compared directly and after explicit conversion",
             $"UTC: {Describe(utc)}; Local: {Describe(local)}",
-            "utc == local",
+            "utc == local; SpecifyKind(Unspecified); ConvertTimeToUtc(clockTime, stockholm); utc == converted",
             Accepted: true,
             Detection: "No warning or exception for mixing DateTimeKind values.",
             ObservedBehavior:
-                $"Comparison result: {areEqual}. DateTime compares the clock ticks without requiring a common time basis.");
+                $"Comparison result: {areEqual}. DateTime compares the clock ticks without requiring a common time basis. Explicit source zone: {stockholm.Id}; converted: {Describe(converted)}; comparison after conversion: {normalizedEqual}.");
     }
 
     private static ScenarioObservation RunExplicitTimeZoneConversion(
