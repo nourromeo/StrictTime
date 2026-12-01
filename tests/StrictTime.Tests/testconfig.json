@@ -1,9 +1,5 @@
 {
   "platformOptions": {
     "resultDirectory": "../../../../../docs/experiments/strict-time"
-  },
-  "commandLineOptions": {
-    "report-xunit-trx": true,
-    "report-xunit-trx-filename": "strict-time-test-results.trx"
   }
 }
