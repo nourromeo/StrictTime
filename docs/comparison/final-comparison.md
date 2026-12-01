@@ -26,12 +26,12 @@ Interpretation and comparative judgments are kept in [analysis.md](analysis.md).
 | Test platform | Microsoft Testing Platform; TRX extension `2.4.0` |
 | Machine time-zone identifier observed by the standard runner | `W. Europe Standard Time` |
 | Named zone requested by the scenarios | `Europe/Stockholm`, with `W. Europe Standard Time` fallback |
-| Standard .NET test run | 29 September 2026; 6 passed, 0 failed |
-| StrictTime test run | 29 September 2026; 6 passed, 0 failed |
+| Standard .NET test run | 1 December 2026; 6 passed, 0 failed |
+| StrictTime test run | 1 December 2026; 6 passed, 0 failed |
 | OS | `Microsoft Windows 10.0.19045` |
-| .NET runtime | `.NET 10.0.12` |
-| SDK and architecture in comparison logs | `10.0.401`, `X64` |
-| Git commit recorded in comparison logs | `0dbc7c088cf8513b188d5a59a7fe7dbaab6dd14a` |
+| .NET runtime | `.NET 10.0.15` |
+| SDK and architecture in comparison logs | `11.0.100`, `X64` |
+| Git commit recorded in comparison logs | `f6271c0d26b8ca87241c44f22af8eb7436b86160` |
 
 ## How the results are recorded
 
@@ -101,6 +101,8 @@ utc == local
 ```
 
 The comparison completed without warning or exception and returned `True`. The equality operator compared the clock ticks and did not require the values to be normalized to a common time basis.
+
+In the updated NET-02 run, direct equality returned `True`. The local clock fields were then explicitly reinterpreted as `Unspecified` using `DateTime.SpecifyKind(local, DateTimeKind.Unspecified)` and converted with `TimeZoneInfo.ConvertTimeToUtc(clockTime, stockholm)`. The result was `10:00Z`, and comparison with `12:00Z` returned `False`, matching ST-02 after normalization. This reinterpretation assumes the clock reading belongs to Stockholm; it is not a general conversion of arbitrary machine-local values. The observed difference is enforcement at the import boundary, not the ability to calculate the correct instant.
 
 ### StrictTime operations and results
 
@@ -321,7 +323,7 @@ These results support a limited claim: particular implicit assumptions or unreso
 | Scenario | Standard .NET observed result | StrictTime observed result | Observed difference |
 | --- | --- | --- | --- |
 | 01 | `Unspecified` was treated as machine-local and converted | UTC factory rejected `Unspecified` | StrictTime guarded its UTC type boundary; the calls were not identical operations |
-| 02 | Equal ticks compared as `True` despite different `Kind` values | Machine-local import was rejected; normalized instants compared as `False` | StrictTime prevented the tested unnormalized path before comparison |
+| 02 | Direct equality `True`; explicit Stockholm conversion to `10:00Z` followed by equality `False` | Machine-local import was rejected; normalized instants compared as `False` | StrictTime prevented the tested unnormalized path before comparison |
 | 03 | Explicit Stockholm conversion returned `10:00Z` | Explicit Stockholm conversion returned `10:00Z` | No safety advantage observed; control scenario |
 | 04 | Offset conversion returned `10:00Z` | Offset conversion returned `10:00Z` | No additional safety or information observed; control scenario |
 | 05 | Zone-free construction succeeded; Stockholm conversion was rejected | Zone-free construction succeeded; Stockholm binding was rejected | Same logical detection stage; StrictTime used a more specific exception |
@@ -329,7 +331,7 @@ These results support a limited claim: particular implicit assumptions or unreso
 
 ## Test verification and limits
 
-The checked-in test summaries from 29 September 2026 show:
+The checked-in test summaries from 1 December 2026 show:
 
 | Test project | Total | Passed | Failed | Not run |
 | --- | ---: | ---: | ---: | ---: |
@@ -337,4 +339,4 @@ The checked-in test summaries from 29 September 2026 show:
 | StrictTime.Tests | 6 | 6 | 0 | 0 |
 | **Combined** | **12** | **12** | **0** | **0** |
 
-Passing tests confirm their **selected assertions**, including tests expecting exceptions. They do not guarantee full safety. The historical comparison and test logs were read for this documentation update; no new test execution was performed. The comparison logs include OS, runtime, SDK, architecture, local zone and a commit ID; the recorded commit ID does not prove the working tree was clean.
+Passing tests confirm their **selected assertions**, including tests expecting exceptions. They do not guarantee full safety. The comparison and both test projects were rerun on 1 December 2026; the updated evidence is committed in `687bf23`. The comparison logs include OS, runtime, SDK, architecture, local zone and a commit ID; the recorded commit ID does not prove the working tree was clean.
