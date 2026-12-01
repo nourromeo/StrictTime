@@ -35,6 +35,8 @@ The third and fourth scenarios are positive controls. StrictTime must accept the
 
 `ST-02` cannot execute the unsafe expression used by standard .NET because `UtcDateTime` and `LocalDateTime` are separate types. The executable test therefore verifies two observable parts of the rule: a `DateTimeKind.Local` value is rejected by `LocalDateTime`, and the same Stockholm clock reading differs from `12:00 UTC` after explicit normalization.
 
+In the updated NET-02 run, direct equality returned `True`. The local clock fields were then explicitly reinterpreted as `Unspecified` using `DateTime.SpecifyKind(local, DateTimeKind.Unspecified)` and converted with `TimeZoneInfo.ConvertTimeToUtc(clockTime, stockholm)`. The result was `10:00Z`, and comparison with `12:00Z` returned `False`, matching ST-02 after normalization. This reinterpretation assumes the clock reading belongs to Stockholm; it is not a general conversion of arbitrary machine-local values. The observed difference is enforcement at the import boundary, not the ability to calculate the correct instant.
+
 ## Run the experiment
 
 Run the comparison project from Visual Studio, or run only the StrictTime scenarios from the repository root:
@@ -47,7 +49,7 @@ The runner automatically overwrites `docs/experiments/strict-time/strict-time-ou
 
 ## Run the repeatable tests
 
-The repository-level `global.json` selects `Microsoft.Testing.Platform` for both xUnit v3 test projects. Each project has its own `testconfig.json` and stable TRX filename, so the standard and StrictTime evidence remain separate.
+The repository-level `global.json` selects `Microsoft.Testing.Platform` for both xUnit v3 test projects. Each project has its own `testconfig.json` and results directory; TRX filenames are supplied explicitly.
 
 Run all tests from Visual Studio Test Explorer, or use:
 
@@ -55,7 +57,13 @@ Run all tests from Visual Studio Test Explorer, or use:
 dotnet test .\StrictTime.sln
 ```
 
-The `StrictTime.Tests` project automatically overwrites both files below:
+The `StrictTime.Tests` project writes its readable summary automatically. Generate the TRX report explicitly:
+
+```powershell
+dotnet run --project tests/StrictTime.Tests -- --report-trx --report-trx-filename strict-time-test-results.trx
+```
+
+Evidence files:
 
 - `docs/experiments/strict-time/strict-time-test-output.txt` is the small human-readable summary. It lists `ST-01` through `ST-06`, the counts of succeeded, failed, and not-run tests, the duration, and a UTC generation timestamp.
 - `docs/experiments/strict-time/strict-time-test-results.trx` is the official detailed report produced by Microsoft Testing Platform.

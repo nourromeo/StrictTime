@@ -3,13 +3,13 @@ Standard .NET time experiment
 
 Execution environment
 ------------------------------------------------
-Generated (UTC): 2026-09-29T21:44:07.0312188+00:00
+Generated (UTC): 2026-12-01T20:58:39.0384681+00:00
 OS: Microsoft Windows 10.0.19045
-.NET runtime: .NET 10.0.12
-.NET SDK: 10.0.401
+.NET runtime: .NET 10.0.15
+.NET SDK: 11.0.100
 Process architecture: X64
 Local time zone: W. Europe Standard Time
-Git commit: 0dbc7c088cf8513b188d5a59a7fe7dbaab6dd14a
+Git commit: f6271c0d26b8ca87241c44f22af8eb7436b86160
 
 Step 19: standard .NET scenarios
 ------------------------------------------------
@@ -21,12 +21,12 @@ Accepted: True
 Detection: No warning or exception. The machine's local time zone is assumed.
 Observed behavior: Local zone: W. Europe Standard Time; result: 2026-07-10 10:00:00 (Kind=Utc)
 
-NET-02: UTC and Local DateTime values compared directly
+NET-02: UTC and Local DateTime values compared directly and after explicit conversion
 Input: UTC: 2026-07-10 12:00:00 (Kind=Utc); Local: 2026-07-10 12:00:00 (Kind=Local)
-Operation: utc == local
+Operation: utc == local; SpecifyKind(Unspecified); ConvertTimeToUtc(clockTime, stockholm); utc == converted
 Accepted: True
 Detection: No warning or exception for mixing DateTimeKind values.
-Observed behavior: Comparison result: True. DateTime compares the clock ticks without requiring a common time basis.
+Observed behavior: Comparison result: True. DateTime compares the clock ticks without requiring a common time basis. Explicit source zone: Europe/Stockholm; converted: 2026-07-10 10:00:00 (Kind=Utc); comparison after conversion: False.
 
 NET-03: Local clock time converted with an explicit time zone
 Input: 2026-07-10 12:00:00 (Kind=Unspecified); zone: Europe/Stockholm

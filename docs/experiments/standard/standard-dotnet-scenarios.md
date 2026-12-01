@@ -23,7 +23,7 @@ The same dates, clock times, offsets, and time zone will be reused in the Strict
 | ID | Scenario | Fixed input |
 | --- | --- | --- |
 | `NET-01` | Unspecified value converted with the machine default | `2026-07-10 12:00:00`, `DateTimeKind.Unspecified` |
-| `NET-02` | Direct comparison of Local and UTC values | `2026-07-10 12:00:00` with `Local` and `Utc` kinds |
+| `NET-02` | Direct and normalized comparison of Local and UTC values | `2026-07-10 12:00:00` with `Local` and `Utc` kinds |
 | `NET-03` | Explicit time-zone conversion | `2026-07-10 12:00:00`, `Europe/Stockholm` |
 | `NET-04` | Offset-to-UTC conversion | `2026-07-10 12:00:00 +02:00` |
 | `NET-05` | Invalid local time during the DST spring transition | `2026-03-29 02:30:00`, `Europe/Stockholm` |
@@ -41,6 +41,8 @@ The runner falls back to the Windows identifier `W. Europe Standard Time` if the
 | `NET-04` | `DateTimeOffset` identifies an exact instant through its offset, but the offset does not retain a named time-zone identity. |
 | `NET-05` | The `DateTime` value can be constructed. `IsInvalidTime` reports the DST gap, and `ConvertTimeToUtc` throws `ArgumentException`. |
 | `NET-06` | `IsAmbiguousTime` reports the overlap. `ConvertTimeToUtc` still completes and assumes standard time unless the caller handles the ambiguity explicitly. |
+
+In the updated NET-02 run, direct equality returned `True`. The local clock fields were then explicitly reinterpreted as `Unspecified` using `DateTime.SpecifyKind(local, DateTimeKind.Unspecified)` and converted with `TimeZoneInfo.ConvertTimeToUtc(clockTime, stockholm)`. The result was `10:00Z`, and comparison with `12:00Z` returned `False`, matching ST-02 after normalization. This reinterpretation assumes the clock reading belongs to Stockholm; it is not a general conversion of arbitrary machine-local values. The observed difference is enforcement at the import boundary, not the ability to calculate the correct instant.
 
 ## Run and capture the observations
 
@@ -60,7 +62,13 @@ Run all tests from Visual Studio Test Explorer, or use:
 dotnet test .\StrictTime.sln
 ```
 
-The separate `StandardDotNet.Tests` project asserts `NET-01` through `NET-06` and automatically writes:
+The separate `StandardDotNet.Tests` project asserts `NET-01` through `NET-06` and writes a readable summary. Generate the detailed TRX report explicitly:
+
+```powershell
+dotnet run --project tests/StandardDotNet.Tests -- --report-trx --report-trx-filename standard-dotnet-test-results.trx
+```
+
+Evidence files:
 
 - `docs/experiments/standard/standard-dotnet-test-output.txt`: readable per-scenario status, totals, duration, UTC timestamp, and basic environment data.
 - `docs/experiments/standard/standard-dotnet-test-results.trx`: the detailed Microsoft Testing Platform report.

@@ -29,7 +29,7 @@ public sealed class StandardDotNetScenarioTests
     }
 
     [Fact]
-    public void NET02_DifferentKinds_WithEqualTicks_CompareAsEqual()
+    public void NET02_DifferentKinds_CompareDirectlyAndAfterExplicitConversion()
     {
         RunScenario("NET-02", () =>
         {
@@ -40,6 +40,17 @@ public sealed class StandardDotNetScenarioTests
 
             Assert.Equal(utc.Ticks, local.Ticks);
             Assert.True(utc == local);
+
+            DateTime clockTime =
+                DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+            DateTime converted =
+                TimeZoneInfo.ConvertTimeToUtc(clockTime, Stockholm);
+
+            Assert.Equal(DateTimeKind.Utc, converted.Kind);
+            Assert.Equal(
+                new DateTime(2026, 7, 10, 10, 0, 0, DateTimeKind.Utc),
+                converted);
+            Assert.False(utc == converted);
         });
     }
 
