@@ -134,6 +134,8 @@ All StrictTime validation exceptions inherit from `StrictTimeException`.
 
 The comparison runner implements six .NET and six StrictTime scenarios with corresponding inputs. In scenarios 01 and 02 the operations differ, so they are comparisons of workflows rather than identical API calls.
 
+In the updated NET-02 run, direct equality returned `True`. The local clock fields were then explicitly reinterpreted as `Unspecified` using `DateTime.SpecifyKind(local, DateTimeKind.Unspecified)` and converted with `TimeZoneInfo.ConvertTimeToUtc(clockTime, stockholm)`. The result was `10:00Z`, and comparison with `12:00Z` returned `False`, matching ST-02 after normalization. This reinterpretation assumes the clock reading belongs to Stockholm; it is not a general conversion of arbitrary machine-local values. The observed difference is enforcement at the import boundary, not the ability to calculate the correct instant.
+
 Run the comparison project from Visual Studio or with the command below:
 
 ```powershell
@@ -147,7 +149,14 @@ Each run writes both raw result sets automatically:
 
 Use `--standard` or `--strict` when only one side should run and be updated.
 
-The automated scenario checks are in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs` and `tests/StandardDotNet.Tests/StandardDotNetScenarioTests.cs`. The checked-in summaries dated 29 September 2026 record six passing tests in each project. Running the full solution may update the configured reports:
+The automated scenario checks are in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs` and `tests/StandardDotNet.Tests/StandardDotNetScenarioTests.cs`. The checked-in summaries dated 1 December 2026 record six passing tests in each project. The full solution updates readable summaries; generate TRX reports explicitly using:
+
+```powershell
+dotnet run --project tests/StandardDotNet.Tests -- --report-trx --report-trx-filename standard-dotnet-test-results.trx
+dotnet run --project tests/StrictTime.Tests -- --report-trx --report-trx-filename strict-time-test-results.trx
+```
+
+Evidence files:
 
 - `docs/experiments/strict-time/strict-time-test-output.txt` and `docs/experiments/standard/standard-dotnet-test-output.txt`: readable test summaries.
 - `docs/experiments/strict-time/strict-time-test-results.trx` and `docs/experiments/standard/standard-dotnet-test-results.trx`: detailed test reports.
