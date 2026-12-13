@@ -1,0 +1,35 @@
+name: Release v0.1.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da96db2149cb403bae05176bc8837a3358f0e60a
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test --solution StrictTime.sln --configuration Release
+      - run: dotnet pack src/StrictTime/StrictTime.csproj -c Release -o artifacts/packages
+      - name: Create GitHub release
+        run: |
+          if ! gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release create v0.1.0 artifacts/packages/StrictTime.0.1.0.nupkg --target da96db2149cb403bae05176bc8837a3358f0e60a --title "StrictTime v0.1.0" --notes "Early core release: explicit temporal types, DST resolution, elapsed and calendar arithmetic, TimeProvider and cross-platform regression tests."
+          fi
+      - name: Publish to NuGet.org
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::warning::NUGET_API_KEY is not configured; NuGet publication was not performed."
+            exit 0
+          fi
+          dotnet nuget push artifacts/packages/StrictTime.0.1.0.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
