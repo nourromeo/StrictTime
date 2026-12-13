@@ -1,6 +1,6 @@
 # StrictTime
 
-StrictTime is a small .NET prototype for making time meaning explicit at selected API boundaries. Its demonstrated contribution is validation policy rather than more accurate time-zone calculations.
+StrictTime is an early-stage .NET 10 library for making time meaning explicit at selected API boundaries. Its demonstrated contribution is validation policy rather than more accurate time-zone calculations.
 
 The library separates UTC, local, offset, and time-zone-aware values into different types. This makes the meaning of a value explicit and prevents unclear or silent conversions.
 
@@ -14,7 +14,7 @@ The purpose of the study was to examine **where strict type boundaries and manda
 | Correctness controls | 03, 04 | With an explicit time zone or offset, both returned the same correct UTC instant. This confirms preserved valid behavior, **not additional safety** |
 | More specific diagnostic | 05 | Both paths rejected a nonexistent Stockholm time at the same logical stage; StrictTime used a domain-specific exception |
 
-**The operations compared in 01 and 02 are not identical.** The conclusions concern the tested paths and import guards, not equivalent method-to-method benchmarks. StrictTime did not detect the invalid time earlier in 05, and in 06 it has no built-in method to select the earlier or later valid occurrence.
+**The operations compared in 01 and 02 are not identical.** The conclusions concern the tested paths and import guards, not equivalent method-to-method benchmarks. StrictTime did not detect the invalid time earlier in 05, and the original prototype in 06 had no built-in method to select the earlier or later valid occurrence. Version 0.1.0 adds explicit resolution while preserving rejection by default.
 
 These results support a limited claim: particular implicit assumptions or unresolved choices can be made harder to pass through the prototype's API. The study did not measure real-world defect rates, usability, performance, or general superiority over .NET.
 
@@ -33,7 +33,7 @@ These results support a limited claim: particular implicit assumptions or unreso
 - `LocalDateTime` accepts only `DateTimeKind.Unspecified`, making the missing time zone explicit.
 - A `LocalDateTime` cannot become UTC until a `TimeZoneInfo` is supplied.
 - Invalid local times during a daylight-saving transition are rejected.
-- Ambiguous local times during a daylight-saving transition are rejected instead of silently choosing an offset.
+- Ambiguous local times are rejected by default; callers may explicitly select the earlier or later UTC instant.
 - Conversions between UTC, offset, and time-zone values are explicit.
 
 ## Usage
@@ -120,6 +120,40 @@ TimeZoneInfo newYork =
 ZonedDateTime inNewYork = zoned.ToZone(newYork);
 ```
 
+## Core maturity (0.1.0)
+
+```csharp
+var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
+var local = LocalDateTime.Create(2026, 10, 25, 2, 30);
+var earlier = local.InZone(zone, AmbiguousTimeResolution.Earlier);
+var later = local.InZone(zone, AmbiguousTimeResolution.Later);
+TimeSpan difference = later.DurationSince(earlier); // 1 hour
+
+var start = LocalDateTime.Create(2026, 3, 28, 12, 0).InZone(zone);
+var elapsed = start.AddDuration(TimeSpan.FromHours(24)); // 13:00 next day
+var calendar = start.AddCalendarDays(1); // 12:00 next day
+
+var now = UtcDateTime.GetNow(TimeProvider.System);
+```
+
+- UTC, offset and zoned values support elapsed arithmetic and explicit instant comparison.
+- Local values support calendar arithmetic and local comparison; zoned calendar arithmetic resolves the target local time using the specified policy.
+- Calendar month addition clamps to the last valid day of the target month.
+- Invalid local times always throw. Ambiguous targets reject by default.
+- Cross-type instant comparisons require explicit conversion to a common type. Existing record equality is unchanged.
+- Time-zone rules come from the underlying .NET and operating-system time-zone data.
+
+## Build and package
+
+Requires the .NET 10 SDK.
+
+```sh
+dotnet test --solution StrictTime.sln
+dotnet pack src/StrictTime/StrictTime.csproj -c Release -o artifacts/packages
+```
+
+CI builds and tests on Windows, Ubuntu and macOS. Version 0.1.0 is an early release candidate; public NuGet availability is not assumed. No performance or real-world defect reduction claim is made.
+
 ## Exceptions
 
 | Exception | Thrown when |
@@ -149,11 +183,10 @@ Each run writes both raw result sets automatically:
 
 Use `--standard` or `--strict` when only one side should run and be updated.
 
-The automated scenario checks are in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs` and `tests/StandardDotNet.Tests/StandardDotNetScenarioTests.cs`. The checked-in summaries dated 1 December 2026 record six passing tests in each project. The full solution updates readable summaries; generate TRX reports explicitly using:
+The automated scenario checks are in `tests/StrictTime.Tests/StrictTimeScenarioTests.cs` and `tests/StandardDotNet.Tests/StandardDotNetScenarioTests.cs`. The checked-in summaries dated 1 December 2026 record six passing tests in each project. Current test runs write readable scenario summaries under `artifacts/test-results/`, separate from archived thesis evidence. Generate TRX reports using:
 
 ```powershell
-dotnet run --project tests/StandardDotNet.Tests -- --report-trx --report-trx-filename standard-dotnet-test-results.trx
-dotnet run --project tests/StrictTime.Tests -- --report-trx --report-trx-filename strict-time-test-results.trx
+dotnet test --solution StrictTime.sln -- --report-trx
 ```
 
 Evidence files:
@@ -161,7 +194,7 @@ Evidence files:
 - `docs/experiments/strict-time/strict-time-test-output.txt` and `docs/experiments/standard/standard-dotnet-test-output.txt`: readable test summaries.
 - `docs/experiments/strict-time/strict-time-test-results.trx` and `docs/experiments/standard/standard-dotnet-test-results.trx`: detailed test reports.
 
-The timestamp makes the text summary appear in Git Changes after every complete run, even when all result counts remain unchanged.
+Generated test artifacts are ignored by Git. The comparison runner itself still writes its raw experiment outputs to the historical paths; avoid overwriting those files unintentionally.
 
 - [Standard .NET scenario documentation](docs/experiments/standard/standard-dotnet-scenarios.md)
 - [StrictTime scenario and test documentation](docs/experiments/strict-time/strict-time-scenarios.md)
