@@ -96,8 +96,8 @@ public sealed class TestRunSummaryFixture : IDisposable
 
         return Path.Combine(
             repositoryRoot.FullName,
-            "docs",
-            "experiments",
+            "artifacts",
+            "test-results",
             "strict-time",
             "strict-time-test-output.txt");
     }

@@ -49,6 +49,15 @@ public readonly record struct OffsetDateTime
         return _value;
     }
 
+    /// <summary>Adds elapsed time while preserving the fixed offset.</summary>
+    public OffsetDateTime AddDuration(TimeSpan duration) => new(_value.Add(duration));
+
+    public TimeSpan DurationSince(OffsetDateTime other) => ToUtc().DurationSince(other.ToUtc());
+
+    public int CompareInstant(OffsetDateTime other) => ToUtc().CompareInstant(other.ToUtc());
+
+    public bool IsSameInstant(OffsetDateTime other) => CompareInstant(other) == 0;
+
     public override string ToString()
     {
         return _value.ToString("O");

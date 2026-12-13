@@ -17,7 +17,14 @@ public readonly record struct UtcDateTime
     /// <summary>
     /// Gets the current UTC date and time.
     /// </summary>
-    public static UtcDateTime Now => new(DateTimeOffset.UtcNow);
+    public static UtcDateTime Now => GetNow(TimeProvider.System);
+
+    /// <summary>Gets the current UTC instant from an explicit time provider.</summary>
+    public static UtcDateTime GetNow(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        return new UtcDateTime(timeProvider.GetUtcNow());
+    }
 
     /// <summary>
     /// Creates a UTC value from a DateTime whose Kind is Utc.
@@ -75,6 +82,15 @@ public readonly record struct UtcDateTime
     {
         return ZonedDateTime.FromUtc(this, timeZone);
     }
+
+    /// <summary>Adds elapsed time to this instant.</summary>
+    public UtcDateTime AddDuration(TimeSpan duration) => new(_value.Add(duration));
+
+    public TimeSpan DurationSince(UtcDateTime other) => _value - other._value;
+
+    public int CompareInstant(UtcDateTime other) => _value.CompareTo(other._value);
+
+    public bool IsSameInstant(UtcDateTime other) => CompareInstant(other) == 0;
 
     public override string ToString()
     {

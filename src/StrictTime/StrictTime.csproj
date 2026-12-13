@@ -4,6 +4,18 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <PackageId>StrictTime</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Nour Ibrahim</Authors>
+    <Description>Explicit temporal types and validation policies for .NET.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/nourromeo/StrictTime</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>datetime;timezone;utc;dst;temporal</PackageTags>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
 
 </Project>
