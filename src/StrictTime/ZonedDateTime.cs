@@ -62,7 +62,18 @@ public sealed record ZonedDateTime
         LocalDateTime localDateTime,
         TimeZoneInfo timeZone)
     {
+        return FromLocal(localDateTime, timeZone, AmbiguousTimeResolution.Reject);
+    }
+
+    /// <summary>Resolves ambiguous local times explicitly; invalid times are always rejected.</summary>
+    public static ZonedDateTime FromLocal(
+        LocalDateTime localDateTime,
+        TimeZoneInfo timeZone,
+        AmbiguousTimeResolution resolution)
+    {
         ArgumentNullException.ThrowIfNull(timeZone);
+        if (!Enum.IsDefined(resolution))
+            throw new ArgumentOutOfRangeException(nameof(resolution));
 
         DateTime value = localDateTime.ToDateTime();
 
@@ -73,7 +84,16 @@ public sealed record ZonedDateTime
 
         if (timeZone.IsAmbiguousTime(value))
         {
-            throw new AmbiguousLocalTimeException(value, timeZone.Id);
+            if (resolution == AmbiguousTimeResolution.Reject)
+                throw new AmbiguousLocalTimeException(value, timeZone.Id);
+
+            TimeSpan[] offsets = timeZone.GetAmbiguousTimeOffsets(value);
+            // A larger offset corresponds to an earlier UTC instant.
+            TimeSpan offset = resolution == AmbiguousTimeResolution.Earlier
+                ? offsets.Max()
+                : offsets.Min();
+            var instant = new DateTimeOffset(value, offset).ToUniversalTime();
+            return FromUtc(global::StrictTime.UtcDateTime.FromDateTimeOffset(instant), timeZone);
         }
 
         DateTime utc = TimeZoneInfo.ConvertTimeToUtc(value, timeZone);
