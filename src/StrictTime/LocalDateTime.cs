@@ -74,6 +74,14 @@ public readonly record struct LocalDateTime
         return ZonedDateTime.FromLocal(this, timeZone, resolution);
     }
 
+    /// <summary>Adds calendar days without assigning a time zone.</summary>
+    public LocalDateTime AddCalendarDays(int days) => new(_value.AddDays(days));
+
+    /// <summary>Adds calendar months, clamping the day to the target month's length.</summary>
+    public LocalDateTime AddCalendarMonths(int months) => new(_value.AddMonths(months));
+
+    public int CompareLocal(LocalDateTime other) => _value.CompareTo(other._value);
+
     public override string ToString()
     {
         return _value.ToString("O");
