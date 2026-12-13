@@ -105,8 +105,8 @@ public sealed class StandardTestRunSummaryFixture : IDisposable
 
         return Path.Combine(
             repositoryRoot.FullName,
-            "docs",
-            "experiments",
+            "artifacts",
+            "test-results",
             "standard",
             "standard-dotnet-test-output.txt");
     }
