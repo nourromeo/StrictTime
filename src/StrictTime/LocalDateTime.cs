@@ -68,6 +68,12 @@ public readonly record struct LocalDateTime
         return ZonedDateTime.FromLocal(this, timeZone);
     }
 
+    /// <summary>Binds this local time using an explicit ambiguity resolution policy.</summary>
+    public ZonedDateTime InZone(TimeZoneInfo timeZone, AmbiguousTimeResolution resolution)
+    {
+        return ZonedDateTime.FromLocal(this, timeZone, resolution);
+    }
+
     public override string ToString()
     {
         return _value.ToString("O");
