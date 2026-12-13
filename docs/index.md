@@ -1,6 +1,6 @@
 # StrictTime
 
-![StrictTime](../assets/stricttime-logo.png)
+![StrictTime](assets/stricttime-logo.png)
 
 A temporal safety library for .NET 10.
 
