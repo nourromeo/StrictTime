@@ -17,7 +17,14 @@ public readonly record struct UtcDateTime
     /// <summary>
     /// Gets the current UTC date and time.
     /// </summary>
-    public static UtcDateTime Now => new(DateTimeOffset.UtcNow);
+    public static UtcDateTime Now => GetNow(TimeProvider.System);
+
+    /// <summary>Gets the current UTC instant from an explicit time provider.</summary>
+    public static UtcDateTime GetNow(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        return new UtcDateTime(timeProvider.GetUtcNow());
+    }
 
     /// <summary>
     /// Creates a UTC value from a DateTime whose Kind is Utc.
