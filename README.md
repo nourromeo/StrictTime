@@ -1,5 +1,7 @@
 # StrictTime
 
+![StrictTime](https://raw.githubusercontent.com/nourromeo/StrictTime/main/assets/stricttime-logo.png)
+
 Explicit date and time semantics for .NET 10. StrictTime helps prevent ambiguous conversions and makes elapsed-time and calendar arithmetic distinct.
 
 [NuGet package](https://www.nuget.org/packages/StrictTime) | [Report an issue](https://github.com/nourromeo/StrictTime/issues) | [Research evidence](https://github.com/nourromeo/StrictTime/blob/main/docs/research-readme.md)
