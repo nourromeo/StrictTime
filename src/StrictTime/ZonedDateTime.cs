@@ -142,6 +142,31 @@ public sealed record ZonedDateTime
         return FromUtc(UtcDateTime, timeZone);
     }
 
+    /// <summary>Adds elapsed time and retains the time zone.</summary>
+    public ZonedDateTime AddDuration(TimeSpan duration) => FromUtc(ToUtc().AddDuration(duration), TimeZone);
+
+    public TimeSpan DurationSince(ZonedDateTime other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return ToUtc().DurationSince(other.ToUtc());
+    }
+
+    public int CompareInstant(ZonedDateTime other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return ToUtc().CompareInstant(other.ToUtc());
+    }
+
+    public bool IsSameInstant(ZonedDateTime other) => CompareInstant(other) == 0;
+
+    /// <summary>Adds local calendar days; ambiguous results are rejected by default.</summary>
+    public ZonedDateTime AddCalendarDays(int days, AmbiguousTimeResolution resolution = AmbiguousTimeResolution.Reject)
+        => FromLocal(LocalDateTime.AddCalendarDays(days), TimeZone, resolution);
+
+    /// <summary>Adds local calendar months; ambiguous results are rejected by default.</summary>
+    public ZonedDateTime AddCalendarMonths(int months, AmbiguousTimeResolution resolution = AmbiguousTimeResolution.Reject)
+        => FromLocal(LocalDateTime.AddCalendarMonths(months), TimeZone, resolution);
+
     public override string ToString()
     {
         return $"{ToOffsetDateTime()} [{TimeZone.Id}]";
