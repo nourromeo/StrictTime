@@ -9,6 +9,7 @@
     <Authors>Nour Ibrahim</Authors>
     <Description>A temporal safety library for .NET with explicit time types, safe conversions, DST validation, and distinct elapsed and calendar arithmetic.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>stricttime-icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/nourromeo/StrictTime</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -17,6 +18,7 @@
     <PackageTags>datetime;timezone;utc;dst;temporal;date-time;time-safety;timeprovider;dotnet;csharp</PackageTags>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../assets/stricttime-icon.png" Pack="true" PackagePath="/" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
