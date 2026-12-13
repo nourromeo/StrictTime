@@ -36,3 +36,13 @@ jobs:
           name: test-results-${{ matrix.os }}
           path: artifacts/test-results/
           if-no-files-found: warn
+      - name: Pack NuGet package
+        if: runner.os == 'Linux'
+        run: dotnet pack src/StrictTime/StrictTime.csproj --configuration Release --no-build -o artifacts/packages
+      - name: Upload NuGet package
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
