@@ -5,14 +5,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>StrictTime</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>Nour Ibrahim</Authors>
-    <Description>Explicit temporal types and validation policies for .NET.</Description>
+    <Description>A temporal safety library for .NET with explicit time types, safe conversions, DST validation, and distinct elapsed and calendar arithmetic.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/nourromeo/StrictTime</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>datetime;timezone;utc;dst;temporal</PackageTags>
+    <PackageProjectUrl>https://github.com/nourromeo/StrictTime</PackageProjectUrl>
+    <PackageReleaseNotes>Improved documentation and package discovery metadata.</PackageReleaseNotes>
+    <PackageTags>datetime;timezone;utc;dst;temporal;date-time;time-safety;timeprovider;dotnet;csharp</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
