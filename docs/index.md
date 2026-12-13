@@ -1,5 +1,7 @@
 # StrictTime
 
+![StrictTime](../assets/stricttime-logo.png)
+
 A temporal safety library for .NET 10.
 
 Explicit UTC, local, offset and zoned types. Reject ambiguous conversions by default, distinguish elapsed durations from calendar days, and inject clocks for testing.
