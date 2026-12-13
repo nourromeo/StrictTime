@@ -76,6 +76,15 @@ public readonly record struct UtcDateTime
         return ZonedDateTime.FromUtc(this, timeZone);
     }
 
+    /// <summary>Adds elapsed time to this instant.</summary>
+    public UtcDateTime AddDuration(TimeSpan duration) => new(_value.Add(duration));
+
+    public TimeSpan DurationSince(UtcDateTime other) => _value - other._value;
+
+    public int CompareInstant(UtcDateTime other) => _value.CompareTo(other._value);
+
+    public bool IsSameInstant(UtcDateTime other) => CompareInstant(other) == 0;
+
     public override string ToString()
     {
         return _value.ToString("O");
