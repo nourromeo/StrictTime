@@ -1,0 +1,61 @@
+name: Analyzer compatibility
+on:
+  pull_request:
+    paths:
+      - 'src/StrictTime.Analyzers/**'
+      - '.github/workflows/analyzer-compatibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        sdk: ['8.0', '9.0', '10.0']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '${{ matrix.sdk }}.x'
+      - name: Build independent consumer
+        shell: pwsh
+        run: |
+          $sdk = '${{ matrix.sdk }}'
+          $version = (dotnet --list-sdks | ForEach-Object { ($_ -split ' ')[0] } | Where-Object { $_.StartsWith("$sdk.") } | Select-Object -Last 1)
+          if (-not $version) { throw "SDK missing" }
+          $dir = Join-Path $env:RUNNER_TEMP 'StrictTimeCompatibility'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE/src/StrictTime.Analyzers" "$dir/Analyzer" -Recurse
+          Set-Location $dir
+          @{ sdk = @{ version = $version; rollForward = 'disable' } } | ConvertTo-Json | Set-Content global.json
+          dotnet --version
+          dotnet build Analyzer/StrictTime.Analyzers.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw "Analyzer build failed" }
+          New-Item -ItemType Directory Consumer | Out-Null
+          @"
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><TargetFramework>net$sdk</TargetFramework></PropertyGroup>
+            <ItemGroup><Analyzer Include="../Analyzer/bin/Release/netstandard2.0/StrictTime.Analyzers.dll" /></ItemGroup>
+          </Project>
+          "@ | Set-Content Consumer/Consumer.csproj
+          @'
+          using System;
+          public class Sample
+          {
+              public DateTime A() => default(DateTime).ToUniversalTime();
+              public DateTime B() => default(DateTime).ToLocalTime();
+              public bool C() => DateTime.UtcNow == DateTime.Now;
+          }
+          '@ | Set-Content Consumer/Sample.cs
+          $output = dotnet build Consumer/Consumer.csproj -c Release 2>&1 | Out-String
+          $status = $LASTEXITCODE
+          Write-Host $output
+          if ($status -ne 0) { throw "Consumer build failed" }
+          foreach ($rule in @('ST001','ST002','ST003')) {
+            if ($output -notmatch "warning ${rule}:") { throw "Missing $rule" }
+          }
+          if ($output -match 'AD0001|CS8032|CS9057|CS8784|CS8785') { throw "Analyzer load or execution failure" }
