@@ -1,0 +1,64 @@
+name: Analyzer real-world validation
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/StrictTime.Analyzers/**'
+      - '.github/workflows/analyzer-real-world.yml'
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repository: JamesNK/Newtonsoft.Json
+            ref: '13.0.3'
+            project: Src/Newtonsoft.Json/Newtonsoft.Json.csproj
+            framework: net6.0
+          - repository: DapperLib/Dapper
+            ref: '2.1.35'
+            project: Dapper/Dapper.csproj
+            framework: net7.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build analyzer
+        run: dotnet build src/StrictTime.Analyzers/StrictTime.Analyzers.csproj -c Release
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
+          path: external
+          persist-credentials: false
+      - name: Scan external project
+        shell: bash
+        env:
+          PROJECT: ${{ matrix.project }}
+          FRAMEWORK: ${{ matrix.framework }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/scan"
+          git -C external rev-parse HEAD > scan/revision.txt
+          cat > "$RUNNER_TEMP/StrictTime.targets" <<EOF
+          <Project>
+            <ItemGroup>
+              <Analyzer Include="$GITHUB_WORKSPACE/src/StrictTime.Analyzers/bin/Release/netstandard2.0/StrictTime.Analyzers.dll" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cd external
+          dotnet build "$PROJECT" -c Release -p:TargetFrameworks="$FRAMEWORK" -p:TargetFramework="$FRAMEWORK" -p:CustomAfterMicrosoftCommonTargets="$RUNNER_TEMP/StrictTime.targets" -p:TreatWarningsAsErrors=false -p:RunAnalyzers=true -p:RunAnalyzersDuringBuild=true -p:ErrorLog="$GITHUB_WORKSPACE/scan/diagnostics.sarif" --no-incremental 2>&1 | tee "$GITHUB_WORKSPACE/scan/build.log"
+          test -s "$GITHUB_WORKSPACE/scan/diagnostics.sarif"
+          if grep -Eq 'warning (AD0001|CS8032|CS9057|CS8784|CS8785):' "$GITHUB_WORKSPACE/scan/build.log"; then exit 1; fi
+          grep -E 'warning ST00[123]:' "$GITHUB_WORKSPACE/scan/build.log" | sort -u || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scan-${{ strategy.job-index }}
+          path: scan/
