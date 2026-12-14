@@ -50,9 +50,29 @@ Ambiguous times reject by default; nonexistent local times always reject.
 
 Use `UtcDateTime.GetNow(timeProvider)` for injectable clock access.
 
+## Static analysis (StrictTime.Analyzers)
+
+A separate Roslyn analyzer package, version 0.2.0, prepared for publication. It does not require the core library.
+
+After publication:
+
+```sh
+dotnet add package StrictTime.Analyzers --version 0.2.0
+```
+
+| Rule | Warning |
+| --- | --- |
+| ST001 | Unspecified DateTime converted to UTC |
+| ST002 | Unspecified DateTime converted to local time |
+| ST003 | Direct comparison of known UTC and local DateTime values |
+
+Configure severity with `dotnet_diagnostic.ST001.severity = warning` in .editorconfig. The initial rules recognize direct expressions, not general dataflow. No automatic fixes are provided.
+
+[Analyzer documentation](src/StrictTime.Analyzers/README.md) | [Validation methodology](docs/analyzers)
+
 ## Scope
 
-Early-stage library built on .NET time-zone calculations. It enforces selected validation policies; it does not analyze existing DateTime code or guarantee elimination of time bugs. The original academic comparison did not measure real-world defect reduction or performance.
+Early-stage library built on .NET time-zone calculations. It enforces selected validation policies; the core library does not analyze existing DateTime code or guarantee elimination of time bugs. The original academic comparison did not measure real-world defect reduction or performance.
 
 ## Development
 
@@ -60,4 +80,4 @@ Early-stage library built on .NET time-zone calculations. It enforces selected v
 dotnet test --solution StrictTime.sln
 ```
 
-63 regression and comparison cases; CI on Windows, Linux and macOS. MIT license.
+Core regression and comparison tests plus analyzer tests; CI configured for Windows, Linux and macOS. MIT license.
