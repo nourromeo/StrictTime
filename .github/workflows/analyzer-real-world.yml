@@ -35,6 +35,7 @@ jobs:
           repository: ${{ matrix.repository }}
           ref: ${{ matrix.ref }}
           path: external
+          fetch-depth: 0
           persist-credentials: false
       - name: Scan external project
         shell: bash
@@ -55,6 +56,15 @@ jobs:
           cd external
           dotnet build "$PROJECT" -c Release -p:TargetFrameworks="$FRAMEWORK" -p:TargetFramework="$FRAMEWORK" -p:CustomAfterMicrosoftCommonTargets="$RUNNER_TEMP/StrictTime.targets" -p:TreatWarningsAsErrors=false -p:RunAnalyzers=true -p:RunAnalyzersDuringBuild=true -p:ErrorLog="$GITHUB_WORKSPACE/scan/diagnostics.sarif" --no-incremental 2>&1 | tee "$GITHUB_WORKSPACE/scan/build.log"
           test -s "$GITHUB_WORKSPACE/scan/diagnostics.sarif"
+          # Verify the analyzer is actually executing using a temporary positive control.
+          probe="$(dirname "$PROJECT")/StrictTimeValidationProbe.cs"
+          test ! -e "$probe"
+          trap 'rm -f "$probe"' EXIT
+          printf '%s\n' 'internal static class StrictTimeValidationProbe { internal static System.DateTime Check() => default(System.DateTime).ToUniversalTime(); }' > "$probe"
+          dotnet build "$PROJECT" -c Release -p:TargetFrameworks="$FRAMEWORK" -p:TargetFramework="$FRAMEWORK" -p:CustomAfterMicrosoftCommonTargets="$RUNNER_TEMP/StrictTime.targets" -p:TreatWarningsAsErrors=false -p:RunAnalyzers=true -p:RunAnalyzersDuringBuild=true --no-incremental 2>&1 | tee "$GITHUB_WORKSPACE/scan/probe.log"
+          grep -E 'StrictTimeValidationProbe.cs.*warning ST001:' "$GITHUB_WORKSPACE/scan/probe.log"
+          rm -f "$probe"
+          trap - EXIT
           if grep -Eq 'warning (AD0001|CS8032|CS9057|CS8784|CS8785):' "$GITHUB_WORKSPACE/scan/build.log"; then exit 1; fi
           grep -E 'warning ST00[123]:' "$GITHUB_WORKSPACE/scan/build.log" | sort -u || true
       - uses: actions/upload-artifact@v4
