@@ -19,6 +19,9 @@ internal static class DateTimeKindFacts
             case IPropertyReferenceOperation p when p.Property.IsStatic &&
                 SymbolEqualityComparer.Default.Equals(p.Property.ContainingType, dateTime):
                 return p.Property.Name switch { "UtcNow" => 1, "Now" => 2, "Today" => 2, "UnixEpoch" => 1, "MinValue" => 0, "MaxValue" => 0, _ => null };
+            case IFieldReferenceOperation field when field.Field.IsStatic &&
+                SymbolEqualityComparer.Default.Equals(field.Field.ContainingType, dateTime):
+                return field.Field.Name switch { "UnixEpoch" => 1, "MinValue" => 0, "MaxValue" => 0, _ => null };
             case IObjectCreationOperation creation when creation.Constructor is not null:
                 foreach (var parameter in creation.Constructor.Parameters)
                 {
