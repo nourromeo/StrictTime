@@ -10,5 +10,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
     <ProjectReference Include="../../src/StrictTime.EntityFrameworkCore/StrictTime.EntityFrameworkCore.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime" Version="10.0.0" />
+    <PackageReference Include="NodaTime" Version="3.3.7" />
   </ItemGroup>
 </Project>
