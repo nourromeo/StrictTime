@@ -1,0 +1,55 @@
+name: Temporal competitive baseline
+on:
+  push:
+    branches: [phase-5-advanced-temporal-analysis]
+    paths: ['.github/workflows/temporal-competitive-baseline.yml']
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: StrictTime.Analyzers
+            version: 0.2.0
+          - package: SonarAnalyzer.CSharp
+            version: 10.38.0.16364
+          - package: Meziantou.Analyzer
+            version: 3.0.344
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build identical fixture
+        shell: bash
+        run: |
+          dotnet new classlib -n Fixture -f net10.0
+          cd Fixture
+          dotnet add package ${{ matrix.package }} --version ${{ matrix.version }}
+          cat > Class1.cs <<'EOF'
+          using System;
+          public static class Fixture
+          {
+              public static bool Direct() => DateTime.Now == DateTime.UtcNow;
+              public static bool Indirect() { var a = DateTime.Now; var b = DateTime.UtcNow; return a == b; }
+              public static DateTime Unspecified() => default(DateTime).ToUniversalTime();
+              public static DateTime IndirectConversion() { var a = default(DateTime); return a.ToUniversalTime(); }
+              public static bool Safe() => DateTime.UtcNow == DateTime.UtcNow.AddDays(1);
+              public static bool Unknown(DateTime a) => a == DateTime.UtcNow;
+              public static DateTime Calendar() => new DateTime(2026, 12, 15);
+              public static DateTime Local() => DateTime.Now;
+              public static bool AcrossMethods() => Local() == DateTime.UtcNow;
+          }
+          EOF
+          dotnet build -p:ErrorLog=diagnostics.sarif -p:RunAnalyzers=true -p:TreatWarningsAsErrors=false
+          python - <<'PY'
+          import json
+          for run in json.load(open('diagnostics.sarif'))['runs']:
+              for r in run.get('results', []):
+                  print(r['ruleId'], r.get('locations', []), r.get('message'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.package }}
+          path: Fixture/diagnostics.sarif
