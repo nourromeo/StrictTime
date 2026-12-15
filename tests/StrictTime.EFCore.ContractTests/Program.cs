@@ -5,7 +5,18 @@ using StrictTime.EntityFrameworkCore;
 
 using var connection = new SqliteConnection("Data Source=:memory:");
 connection.Open();
-var options = new DbContextOptionsBuilder<TemporalContext>().UseSqlite(connection).Options;
+var provider = Environment.GetEnvironmentVariable("STRICTTIME_TEST_PROVIDER") ?? "sqlite";
+var builder = new DbContextOptionsBuilder<TemporalContext>();
+var serverConnection = Environment.GetEnvironmentVariable("STRICTTIME_TEST_CONNECTION");
+switch (provider)
+{
+    case "sqlite": builder.UseSqlite(connection); break;
+    case "postgres": builder.UseNpgsql(serverConnection ?? throw new Exception("Missing test connection")); break;
+    case "sqlserver": builder.UseSqlServer(serverConnection ?? throw new Exception("Missing test connection")); break;
+    default: throw new Exception("Unknown test provider");
+}
+var options = builder.Options;
+Console.WriteLine("Provider: " + provider);
 var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
 var utc = UtcDateTime.FromDateTime(new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc).AddTicks(1));
 var local = LocalDateTime.FromDateTime(new DateTime(2026, 10, 25, 2, 30, 0).AddTicks(1));
@@ -41,7 +52,8 @@ using (var db = new TemporalContext(options))
     var row = db.Rows.Single();
     Check(row.OptionalUtc?.ToDateTime() == utc.ToDateTime(), "Nullable UTC populated");
     Check(row.Offset.ToDateTimeOffset().Offset == TimeSpan.FromHours(1), "Changed offset persisted");
-    db.Database.ExecuteSqlRaw("UPDATE Rows SET Zoned = {0}", "{}");
+    var sql = provider == "postgres" ? "UPDATE \"Rows\" SET \"Zoned\" = {0}" : "UPDATE Rows SET Zoned = {0}";
+    db.Database.ExecuteSqlRaw(sql, "{}");
 }
 using (var db = new TemporalContext(options))
 {
