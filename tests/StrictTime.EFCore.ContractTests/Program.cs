@@ -15,8 +15,20 @@ switch (provider)
     case "sqlserver": builder.UseSqlServer(serverConnection ?? throw new Exception("Missing test connection")); break;
     default: throw new Exception("Unknown test provider");
 }
+builder.ReplaceService<Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory, TemporalModelCacheKeyFactory>();
 var options = builder.Options;
 Console.WriteLine("Provider: " + provider);
+foreach (var mode in new[] { "short", "precision", "bounded-zone", "nonunicode-zone" })
+{
+    using var invalid = new InvalidTemporalContext(mode);
+    try { invalid.Model.ValidateStrictTimeStorage(); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("StrictTime") || ex.Message.Contains("temporal") || ex.Message.Contains("zoned storage"))
+    {
+        Console.WriteLine("PASS: Invalid model rejected: " + mode);
+        continue;
+    }
+    throw new Exception("Invalid model accepted: " + mode);
+}
 var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
 var utc = UtcDateTime.FromDateTime(new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc).AddTicks(1));
 var local = LocalDateTime.FromDateTime(new DateTime(2026, 10, 25, 2, 30, 0).AddTicks(1));
@@ -29,6 +41,7 @@ void Check(bool condition, string label)
 }
 using (var db = new TemporalContext(options))
 {
+    db.Model.ValidateStrictTimeStorage();
     db.Database.EnsureCreated();
     db.Rows.Add(new TemporalRow { Utc = utc, Local = local, Offset = offset, Zoned = zoned });
     db.SaveChanges();
@@ -89,4 +102,30 @@ sealed class TemporalContext(DbContextOptions<TemporalContext> options) : DbCont
         row.Property(x => x.Zoned).HasStrictTimeStorage();
         row.Property(x => x.OptionalUtc).HasStrictTimeStorage();
     }
+}
+
+sealed class InvalidTemporalContext(string mode) : DbContext(new DbContextOptionsBuilder().UseSqlite("Data Source=:memory:").ReplaceService<Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory, TemporalModelCacheKeyFactory>().Options)
+{
+    public string Mode => mode;
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        var row = model.Entity<TemporalRow>();
+        row.Ignore(x => x.Local);
+        row.Ignore(x => x.Offset);
+        row.Ignore(x => x.OptionalUtc);
+        var utc = row.Property(x => x.Utc).HasStrictTimeStorage();
+        var zoned = row.Property(x => x.Zoned).HasStrictTimeStorage();
+        switch (mode)
+        {
+            case "short": utc.HasMaxLength(10); break;
+            case "precision": utc.HasPrecision(3); break;
+            case "bounded-zone": zoned.HasMaxLength(100); break;
+            case "nonunicode-zone": zoned.IsUnicode(false); break;
+        }
+    }
+}
+sealed class TemporalModelCacheKeyFactory : Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory
+{
+    public object Create(DbContext context, bool designTime) =>
+        (context.GetType(), context is InvalidTemporalContext invalid ? invalid.Mode : "", designTime);
 }
