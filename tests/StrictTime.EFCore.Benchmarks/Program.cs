@@ -63,9 +63,9 @@ foreach (var mode in samples.Keys.ToArray().Skip(iteration % 4).Concat(samples.K
         {
             "postgres" => $"SELECT pg_total_relation_size('\"{table}\"')",
             "sqlserver" => $"SELECT SUM(reserved_page_count)*8192 FROM sys.dm_db_partition_stats WHERE object_id=OBJECT_ID('dbo.{table}')",
-            _ => $"SELECT SUM(pgsize) FROM dbstat WHERE name IN ('{table}', 'IX_{table}_Time')"
+            _ => "SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()"
         };
-        Console.WriteLine($"STORAGE provider={provider} mode={mode} bytes={cmd.ExecuteScalar()}");
+        Console.WriteLine($"STORAGE provider={provider} mode={mode} scope={(provider == "sqlite" ? "whole_database_including_empty_tables" : "table_and_indexes")} bytes={cmd.ExecuteScalar()}");
         cmd.CommandText = provider switch
         {
             "postgres" => $"EXPLAIN SELECT * FROM {Q(table)} ORDER BY {Q("Time")} LIMIT 10",
@@ -78,7 +78,12 @@ foreach (var mode in samples.Keys.ToArray().Skip(iteration % 4).Concat(samples.K
             cmd.CommandText = $"SELECT TOP 10 * FROM {Q(table)} ORDER BY {Q("Time")}";
         }
         using (var reader = cmd.ExecuteReader())
-            while (reader.Read()) Console.WriteLine($"PLAN {provider} {mode}: {reader.GetValue(provider == "sqlite" ? 3 : 0)}");
+        {
+            do
+            {
+                while (reader.Read()) Console.WriteLine($"PLAN {provider} {mode}: {reader.GetValue(provider == "sqlite" ? 3 : 0)}");
+            } while (reader.NextResult());
+        }
         if (provider == "sqlserver") { cmd.CommandText = "SET SHOWPLAN_TEXT OFF"; cmd.ExecuteNonQuery(); }
         db.Database.CloseConnection();
     }
