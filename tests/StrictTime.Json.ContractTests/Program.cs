@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StrictTime;
 using StrictTime.Serialization.SystemTextJson;
 
@@ -48,7 +49,12 @@ foreach (var resolution in new[] { AmbiguousTimeResolution.Earlier, AmbiguousTim
 }
 var summer = LocalDateTime.Create(2026, 7, 1, 14, 0).InZone(zone);
 var json = JsonSerializer.Serialize(summer, options);
-Reject<ZonedDateTime>(json.Replace("+02:00", "+01:00"));
+var wrongOffset = JsonNode.Parse(json)!.AsObject();
+wrongOffset["offset"] = "+01:00";
+Reject<ZonedDateTime>(wrongOffset.ToJsonString());
+// Keep the local/offset/instant tuple internally consistent to exercise zone validation.
+wrongOffset["utcInstant"] = "2026-07-01T13:00:00.0000000Z";
+Reject<ZonedDateTime>(wrongOffset.ToJsonString());
 Reject<ZonedDateTime>(json.Replace("Europe/Stockholm", "Invalid/Zone"));
 Reject<ZonedDateTime>(json.Replace("\"schemaVersion\":1", "\"schemaVersion\":2"));
 Reject<ZonedDateTime>(json.Replace("\"schemaVersion\":1", "\"schemaVersion\":1,\"schemaVersion\":1"));
