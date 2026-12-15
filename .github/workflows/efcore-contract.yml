@@ -74,3 +74,33 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project tests/StrictTime.EFCore.Benchmarks -c Release
+  consumer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - shell: bash
+        run: |
+          feed="$RUNNER_TEMP/strict-feed"
+          mkdir -p "$feed"
+          dotnet pack src/StrictTime -c Release -o "$feed"
+          dotnet pack src/StrictTime.Serialization.SystemTextJson -c Release -o "$feed"
+          dotnet pack src/StrictTime.EntityFrameworkCore -c Release -o "$feed"
+          export NUGET_PACKAGES="$RUNNER_TEMP/strict-consumer-cache"
+          cat > "$RUNNER_TEMP/strict-consumer.config" <<EOF
+          <configuration>
+            <packageSources><clear/><add key="local" value="$feed"/><add key="nuget" value="https://api.nuget.org/v3/index.json"/></packageSources>
+            <packageSourceMapping>
+              <packageSource key="local"><package pattern="StrictTime"/><package pattern="StrictTime.*"/></packageSource>
+              <packageSource key="nuget"><package pattern="*"/></packageSource>
+            </packageSourceMapping>
+          </configuration>
+          EOF
+          dotnet restore tests/StrictTime.EFCore.PackageConsumer --configfile "$RUNNER_TEMP/strict-consumer.config"
+          dotnet run --project tests/StrictTime.EFCore.PackageConsumer -c Release --no-restore
