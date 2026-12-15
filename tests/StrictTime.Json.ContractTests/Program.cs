@@ -66,4 +66,35 @@ var driftOptions = new JsonSerializerOptions();
 StrictTimeJson.AddConverters(driftOptions, _ => b);
 var stored = JsonSerializer.Serialize(LocalDateTime.Create(2026, 7, 1, 14, 0).InZone(a), options);
 Reject<ZonedDateTime>(stored, driftOptions);
+
+// Boundary shape and environment invariance.
+foreach (var field in new[] { "localDateTime", "zoneId", "offset", "utcInstant", "schemaVersion" })
+{
+    var missing = JsonNode.Parse(json)!.AsObject();
+    missing.Remove(field);
+    Reject<ZonedDateTime>(missing.ToJsonString());
+}
+var unexpected = JsonNode.Parse(json)!.AsObject();
+unexpected["extra"] = true;
+Reject<ZonedDateTime>(unexpected.ToJsonString());
+Reject<UtcDateTime>("null");
+Reject<LocalDateTime>("[]");
+Reject<OffsetDateTime>("{}");
+Reject<OffsetDateTime>("\"2026-07-01T14:00:00.0000000+15:00\"");
+Check(JsonSerializer.Deserialize<UtcDateTime?>("null", options) is null);
+var previousCulture = System.Globalization.CultureInfo.CurrentCulture;
+try
+{
+    foreach (var culture in new[] { "sv-SE", "ar-SA", "th-TH" })
+    {
+        System.Globalization.CultureInfo.CurrentCulture = new(culture);
+        Check(JsonSerializer.Serialize(summer, options) == json);
+        Check(RoundTrip(summer).IsSameInstant(summer));
+    }
+}
+finally { System.Globalization.CultureInfo.CurrentCulture = previousCulture; }
+var sameRules = new JsonSerializerOptions();
+StrictTimeJson.AddConverters(sameRules, _ => a);
+Check(JsonSerializer.Deserialize<ZonedDateTime>(stored, sameRules)!.Offset == TimeSpan.FromHours(2));
+
 Console.WriteLine($"Passed {count} contract assertions.");
