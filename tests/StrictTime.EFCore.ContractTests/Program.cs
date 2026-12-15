@@ -18,7 +18,7 @@ switch (provider)
 builder.ReplaceService<Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory, TemporalModelCacheKeyFactory>();
 var options = builder.Options;
 Console.WriteLine("Provider: " + provider);
-foreach (var mode in new[] { "short", "precision", "bounded-zone", "nonunicode-zone" })
+foreach (var mode in new[] { "short", "short-offset", "precision", "bounded-zone", "nonunicode-zone" })
 {
     using var invalid = new InvalidTemporalContext(mode);
     try { invalid.Model.ValidateStrictTimeStorage(); }
@@ -48,7 +48,7 @@ using (var db = new TemporalContext(options))
     db.Set<StructuredRow>().AddRange(
         new StructuredRow { UtcTicks = utc.ToDateTime().Ticks, Zoned = TemporalZonedColumns.FromValue(zoned), Offset = TemporalOffsetColumns.FromValue(offset) },
         new StructuredRow { UtcTicks = utc.ToDateTime().Ticks + 1, Zoned = TemporalZonedColumns.FromValue(UtcDateTime.FromDateTime(utc.ToDateTime().AddTicks(1)).InZone(zone)), Offset = TemporalOffsetColumns.FromValue(OffsetDateTime.FromDateTimeOffset(offset.ToDateTimeOffset().AddTicks(1))) });
-    db.Rows.Add(new TemporalRow { Utc = utc, Local = local, Offset = offset, Zoned = zoned });
+    db.Rows.Add(new TemporalRow { Utc = utc, Local = local, Offset = offset, Zoned = zoned, LocalTicks = local });
     db.SaveChanges();
 }
 using (var db = new TemporalContext(options))
@@ -72,7 +72,11 @@ using (var db = new TemporalContext(options))
     Check(row.Offset.ToDateTimeOffset().EqualsExact(offset.ToDateTimeOffset()), "Offset representation");
     Check(row.Zoned.IsSameInstant(zoned) && row.Zoned.TimeZoneId == zoned.TimeZoneId && row.Zoned.Offset == zoned.Offset, "Zoned representation");
     Check(row.OptionalUtc is null, "Nullable UTC");
+    Check(row.OptionalLocal is null && row.OptionalOffset is null, "Nullable local and offset");
+    Check(row.LocalTicks.ToDateTime() == local.ToDateTime(), "Local ticks mapping");
     row.OptionalUtc = utc;
+    row.OptionalLocal = LocalDateTime.FromDateTime(DateTime.MaxValue);
+    row.OptionalOffset = OffsetDateTime.FromDateTimeOffset(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromMinutes(345)).AddTicks(1));
     row.Offset = OffsetDateTime.FromDateTimeOffset(offset.ToDateTimeOffset().ToOffset(TimeSpan.FromHours(1)));
     db.ChangeTracker.DetectChanges();
     Check(db.Entry(row).Property(x => x.Offset).IsModified, "Same instant different offset tracked");
@@ -82,6 +86,8 @@ using (var db = new TemporalContext(options))
 {
     var row = db.Rows.Single();
     Check(row.OptionalUtc?.ToDateTime() == utc.ToDateTime(), "Nullable UTC populated");
+    Check(row.OptionalLocal?.ToDateTime() == DateTime.MaxValue, "Nullable local maximum");
+    Check(row.OptionalOffset?.ToDateTimeOffset().EqualsExact(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromMinutes(345)).AddTicks(1)) == true, "Nullable non-hour offset");
     Check(row.Offset.ToDateTimeOffset().Offset == TimeSpan.FromHours(1), "Changed offset persisted");
     var sql = provider == "postgres" ? "UPDATE \"Rows\" SET \"Zoned\" = {0}" : "UPDATE Rows SET Zoned = {0}";
     db.Database.ExecuteSqlRaw(sql, "{}");
@@ -107,6 +113,9 @@ sealed class TemporalRow
     public OffsetDateTime Offset { get; set; }
     public ZonedDateTime Zoned { get; set; } = null!;
     public UtcDateTime? OptionalUtc { get; set; }
+    public LocalDateTime? OptionalLocal { get; set; }
+    public OffsetDateTime? OptionalOffset { get; set; }
+    public LocalDateTime LocalTicks { get; set; }
 }
 sealed class TemporalContext(DbContextOptions<TemporalContext> options) : DbContext(options)
 {
@@ -124,6 +133,9 @@ sealed class TemporalContext(DbContextOptions<TemporalContext> options) : DbCont
         row.Property(x => x.Offset).HasStrictTimeStorage();
         row.Property(x => x.Zoned).HasStrictTimeStorage();
         row.Property(x => x.OptionalUtc).HasStrictTimeStorage();
+        row.Property(x => x.OptionalLocal).HasStrictTimeStorage();
+        row.Property(x => x.OptionalOffset).HasStrictTimeStorage();
+        row.Property(x => x.LocalTicks).HasStrictTimeLocalTicks();
     }
 }
 
@@ -134,13 +146,17 @@ sealed class InvalidTemporalContext(string mode) : DbContext(new DbContextOption
     {
         var row = model.Entity<TemporalRow>();
         row.Ignore(x => x.Local);
-        row.Ignore(x => x.Offset);
+        if (mode != "short-offset") row.Ignore(x => x.Offset);
         row.Ignore(x => x.OptionalUtc);
+        row.Ignore(x => x.OptionalLocal);
+        row.Ignore(x => x.OptionalOffset);
+        row.Ignore(x => x.LocalTicks);
         var utc = row.Property(x => x.Utc).HasStrictTimeStorage();
         var zoned = row.Property(x => x.Zoned).HasStrictTimeStorage();
         switch (mode)
         {
             case "short": utc.HasMaxLength(10); break;
+            case "short-offset": row.Property(x => x.Offset).HasStrictTimeStorage().HasMaxLength(35); break;
             case "precision": utc.HasPrecision(3); break;
             case "bounded-zone": zoned.HasMaxLength(100); break;
             case "nonunicode-zone": zoned.IsUnicode(false); break;
