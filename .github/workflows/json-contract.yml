@@ -19,3 +19,4 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet run --project tests/StrictTime.Json.ContractTests -c Release
       - run: dotnet pack src/StrictTime.Serialization.SystemTextJson -c Release
+      - run: dotnet run --project tests/StrictTime.Json.Comparison -c Release
