@@ -1,0 +1,34 @@
+name: JSON temporal contract
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/StrictTime.Json.ContractTests -c Release
+      - run: dotnet pack src/StrictTime.Serialization.SystemTextJson -c Release
+      - run: dotnet run --project tests/StrictTime.Json.Comparison -c Release
+      - name: Pack local dependencies
+        run: |
+          dotnet pack src/StrictTime -c Release -o "${{ runner.temp }}/strict-packages"
+          dotnet pack src/StrictTime.Serialization.SystemTextJson -c Release -o "${{ runner.temp }}/strict-packages"
+      - name: Restore independent consumer from local packages only
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/strict-consumer-cache
+        run: dotnet restore tests/StrictTime.Json.PackageConsumer --source "${{ runner.temp }}/strict-packages" --no-cache
+      - name: Run independent package consumer
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/strict-consumer-cache
+        run: dotnet run --project tests/StrictTime.Json.PackageConsumer -c Release --no-restore
