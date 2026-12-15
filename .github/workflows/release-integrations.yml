@@ -1,0 +1,79 @@
+name: Release integration packages
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish verified packages to NuGet (requires trusted publisher configuration)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: release-integrations
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/StrictTime.Json.ContractTests -c Release
+      - run: dotnet run --project tests/StrictTime.EFCore.ContractTests -c Release
+      - name: Pack and inspect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p packages
+          dotnet pack src/StrictTime.Serialization.SystemTextJson -c Release -o packages
+          dotnet pack src/StrictTime.EntityFrameworkCore -c Release -o packages
+          python - <<'PY'
+          import zipfile, pathlib, xml.etree.ElementTree as ET
+          expected = {
+              "StrictTime.Serialization.SystemTextJson": ("StrictTime", "0.1.1"),
+              "StrictTime.EntityFrameworkCore": ("StrictTime.Serialization.SystemTextJson", "0.1.0")
+          }
+          for name, (dependency, version) in expected.items():
+              with zipfile.ZipFile(pathlib.Path("packages") / (name + ".0.1.0.nupkg")) as z:
+                  assert "README.md" in z.namelist()
+                  assert "lib/net10.0/" + name + ".dll" in z.namelist()
+                  root = ET.fromstring(z.read(name + ".nuspec"))
+                  ns = {"n": root.tag.split("}")[0].strip("{")}
+                  assert root.findtext("n:metadata/n:id", namespaces=ns) == name
+                  assert root.findtext("n:metadata/n:version", namespaces=ns) == "0.1.0"
+                  deps = root.findall(".//n:dependency", ns)
+                  assert any(d.get("id") == dependency and d.get("version") in (version, "[" + version + ", )", "[" + version + ",)") for d in deps)
+                  print("PASS package metadata and dependency:", name)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-integration-packages
+          path: packages/*.nupkg
+          if-no-files-found: error
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-integration-packages
+          path: packages
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: NuGet trusted publishing login
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Publish JSON integration first
+        run: dotnet nuget push packages/StrictTime.Serialization.SystemTextJson.0.1.0.nupkg --source https://api.nuget.org/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+      - name: Publish EF integration
+        run: dotnet nuget push packages/StrictTime.EntityFrameworkCore.0.1.0.nupkg --source https://api.nuget.org/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
