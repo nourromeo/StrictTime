@@ -43,11 +43,27 @@ using (var db = new TemporalContext(options))
 {
     db.Model.ValidateStrictTimeStorage();
     db.Database.EnsureCreated();
+    db.Set<StructuredRow>().AddRange(
+        new StructuredRow { UtcTicks = utc.ToDateTime().Ticks, Zoned = TemporalZonedColumns.FromValue(zoned), Offset = TemporalOffsetColumns.FromValue(offset) },
+        new StructuredRow { UtcTicks = utc.ToDateTime().Ticks + 1, Zoned = TemporalZonedColumns.FromValue(UtcDateTime.FromDateTime(utc.ToDateTime().AddTicks(1)).InZone(zone)), Offset = TemporalOffsetColumns.FromValue(OffsetDateTime.FromDateTimeOffset(offset.ToDateTimeOffset().AddTicks(1))) });
     db.Rows.Add(new TemporalRow { Utc = utc, Local = local, Offset = offset, Zoned = zoned });
     db.SaveChanges();
 }
 using (var db = new TemporalContext(options))
 {
+    var threshold = utc.ToDateTime().Ticks;
+    var query = db.Set<StructuredRow>().Where(x => x.Zoned.UtcTicks >= threshold).OrderBy(x => x.Zoned.UtcTicks);
+    Console.WriteLine(query.ToQueryString());
+    var structured = query.ToList();
+    Check(structured.Count == 2 && structured[1].Zoned.UtcTicks == threshold + 1, "Structured server range and ordering");
+    Check(structured[0].Zoned.ToValue().IsSameInstant(zoned), "Structured zoned round trip");
+    Check(structured[0].Offset.ToValue().ToDateTimeOffset().EqualsExact(offset.ToDateTimeOffset()), "Structured offset round trip");
+    try
+    {
+        _ = (structured[0].Zoned with { OffsetMinutes = 0 }).ToValue();
+        throw new Exception("Inconsistent structured zone accepted");
+    }
+    catch (InvalidOperationException) { Console.WriteLine("PASS: Inconsistent structured zone rejected"); }
     var row = db.Rows.Single();
     Check(row.Utc.ToDateTime().Ticks == utc.ToDateTime().Ticks, "UTC ticks");
     Check(row.Local.ToDateTime().Ticks == local.ToDateTime().Ticks, "Local ticks");
@@ -95,6 +111,10 @@ sealed class TemporalContext(DbContextOptions<TemporalContext> options) : DbCont
     public DbSet<TemporalRow> Rows => Set<TemporalRow>();
     protected override void OnModelCreating(ModelBuilder model)
     {
+        var structured = model.Entity<StructuredRow>();
+        structured.ComplexProperty(x => x.Zoned);
+        structured.ComplexProperty(x => x.Offset);
+        structured.HasIndex(x => x.UtcTicks);
         var row = model.Entity<TemporalRow>();
         row.Property(x => x.Utc).HasStrictTimeStorage();
         row.Property(x => x.Local).HasStrictTimeStorage();
@@ -128,4 +148,12 @@ sealed class TemporalModelCacheKeyFactory : Microsoft.EntityFrameworkCore.Infras
 {
     public object Create(DbContext context, bool designTime) =>
         (context.GetType(), context is InvalidTemporalContext invalid ? invalid.Mode : "", designTime);
+}
+
+sealed class StructuredRow
+{
+    public int Id { get; set; }
+    public long UtcTicks { get; set; }
+    public TemporalZonedColumns Zoned { get; set; } = null!;
+    public TemporalOffsetColumns Offset { get; set; } = null!;
 }
