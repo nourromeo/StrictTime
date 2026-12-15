@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using StrictTime.Analyzers.Analysis;
 
 namespace StrictTime.Analyzers;
 
@@ -53,7 +54,7 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
             "ToLocalTime" => UnsafeLocal,
             _ => null
         };
-        if (rule is not null && DateTimeKindFacts.GetKind(invocation.Instance, dateTime) == 0)
+        if (rule is not null && TemporalStateFacts.IsProvenUnspecified(TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(invocation.Instance, dateTime))))
             context.ReportDiagnostic(Diagnostic.Create(rule, invocation.Syntax.GetLocation()));
     }
 
@@ -77,9 +78,9 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
                 return;
         }
 
-        var left = DateTimeKindFacts.GetKind(binary.LeftOperand, dateTime);
-        var right = DateTimeKindFacts.GetKind(binary.RightOperand, dateTime);
-        if ((left == 1 && right == 2) || (left == 2 && right == 1))
+        var left = TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(binary.LeftOperand, dateTime));
+        var right = TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(binary.RightOperand, dateTime));
+        if (TemporalStateFacts.IsProvenMixedComparison(left, right))
             context.ReportDiagnostic(Diagnostic.Create(MixedComparison, binary.Syntax.GetLocation()));
     }
 }
