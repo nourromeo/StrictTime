@@ -44,6 +44,7 @@ using (var db = new TemporalContext(options))
     db.Model.ValidateStrictTimeStorage();
     db.Database.EnsureCreated();
     NativePrecisionProbe.Run(db, provider);
+    if (provider == "postgres") NodaNativeProbe.Run(serverConnection!);
     db.Set<StructuredRow>().AddRange(
         new StructuredRow { UtcTicks = utc.ToDateTime().Ticks, Zoned = TemporalZonedColumns.FromValue(zoned), Offset = TemporalOffsetColumns.FromValue(offset) },
         new StructuredRow { UtcTicks = utc.ToDateTime().Ticks + 1, Zoned = TemporalZonedColumns.FromValue(UtcDateTime.FromDateTime(utc.ToDateTime().AddTicks(1)).InZone(zone)), Offset = TemporalOffsetColumns.FromValue(OffsetDateTime.FromDateTimeOffset(offset.ToDateTimeOffset().AddTicks(1))) });
