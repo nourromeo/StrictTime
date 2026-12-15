@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>0.1.0</Version>
+    <Description>Explicit lossless temporal persistence mappings for EF Core.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
+    <ProjectReference Include="../StrictTime.Serialization.SystemTextJson/StrictTime.Serialization.SystemTextJson.csproj" />
+  </ItemGroup>
+</Project>
