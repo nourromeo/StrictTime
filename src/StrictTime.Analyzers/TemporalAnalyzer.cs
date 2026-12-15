@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.FlowAnalysis;
 using StrictTime.Analyzers.Analysis;
 
 namespace StrictTime.Analyzers;
@@ -35,6 +36,37 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
         {
             var dateTime = start.Compilation.GetTypeByMetadataName("System.DateTime");
             if (dateTime is null) return;
+            start.RegisterOperationBlockAction(c =>
+            {
+                foreach (var root in c.OperationBlocks)
+                {
+                    if (root is not IBlockOperation block || block.Parent is not IMethodBodyOperation body)
+                        continue;
+                    var graph = ControlFlowGraph.Create(body, c.CancellationToken);
+                    TemporalControlFlow.TryAnalyze(graph, dateTime, c.CancellationToken, (operation, state) =>
+                    {
+                        if (operation is IInvocationOperation invocation &&
+                            invocation.Instance is ILocalReferenceOperation &&
+                            !invocation.TargetMethod.IsStatic && invocation.TargetMethod.Parameters.Length == 0 &&
+                            SymbolEqualityComparer.Default.Equals(invocation.TargetMethod.ContainingType, dateTime) &&
+                            TemporalStateFacts.IsProvenUnspecified(TemporalControlFlow.Evaluate(invocation.Instance, state, dateTime)))
+                        {
+                            var rule = invocation.TargetMethod.Name == "ToUniversalTime" ? UnsafeUtc :
+                                invocation.TargetMethod.Name == "ToLocalTime" ? UnsafeLocal : null;
+                            if (rule is not null) c.ReportDiagnostic(Diagnostic.Create(rule, invocation.Syntax.GetLocation()));
+                        }
+                        if (operation is IBinaryOperation binary &&
+                            (binary.LeftOperand is ILocalReferenceOperation || binary.RightOperand is ILocalReferenceOperation) &&
+                            binary.OperatorMethod is not null &&
+                            SymbolEqualityComparer.Default.Equals(binary.OperatorMethod.ContainingType, dateTime) &&
+                            IsComparison(binary.OperatorKind) &&
+                            TemporalStateFacts.IsProvenMixedComparison(
+                                TemporalControlFlow.Evaluate(binary.LeftOperand, state, dateTime),
+                                TemporalControlFlow.Evaluate(binary.RightOperand, state, dateTime)))
+                            c.ReportDiagnostic(Diagnostic.Create(MixedComparison, binary.Syntax.GetLocation()));
+                    });
+                }
+            });
             start.RegisterOperationAction(c => AnalyzeInvocation(c, dateTime), OperationKind.Invocation);
             start.RegisterOperationAction(c => AnalyzeComparison(c, dateTime), OperationKind.BinaryOperator);
         });
@@ -57,6 +89,11 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
         if (rule is not null && TemporalStateFacts.IsProvenUnspecified(TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(invocation.Instance, dateTime))))
             context.ReportDiagnostic(Diagnostic.Create(rule, invocation.Syntax.GetLocation()));
     }
+
+    private static bool IsComparison(BinaryOperatorKind kind) =>
+        kind == BinaryOperatorKind.Equals || kind == BinaryOperatorKind.NotEquals ||
+        kind == BinaryOperatorKind.LessThan || kind == BinaryOperatorKind.LessThanOrEqual ||
+        kind == BinaryOperatorKind.GreaterThan || kind == BinaryOperatorKind.GreaterThanOrEqual;
 
     private static void AnalyzeComparison(OperationAnalysisContext context, INamedTypeSymbol dateTime)
     {
