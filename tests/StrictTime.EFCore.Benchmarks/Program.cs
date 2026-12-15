@@ -9,6 +9,8 @@ using StrictTime.EntityFrameworkCore;
 const int count = 1000;
 var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 var provider = Environment.GetEnvironmentVariable("STRICTTIME_TEST_PROVIDER") ?? "sqlite";
+if (provider is not ("sqlite" or "postgres" or "sqlserver"))
+    throw new InvalidOperationException("Unknown benchmark provider.");
 var step = provider == "postgres" ? 10L : 1L;
 var threshold = start.AddTicks(500 * step);
 var samples = new Dictionary<string, List<(double Insert, double Query)>>();
@@ -25,6 +27,14 @@ foreach (var mode in samples.Keys.ToArray().Skip(iteration % 4).Concat(samples.K
     else builder.UseSqlite(connection);
     var options = builder.Options;
     using var db = new BenchContext(options);
+    if (provider != "sqlite")
+    {
+        var target = db.Database.GetDbConnection();
+        if (!StringComparer.Ordinal.Equals(target.Database, "strict_benchmark") ||
+            !(target.DataSource == "localhost" || target.DataSource.StartsWith("localhost,", StringComparison.Ordinal) ||
+              target.DataSource.StartsWith("tcp://localhost:", StringComparison.Ordinal)))
+            throw new InvalidOperationException("Destructive benchmark requires the local strict_benchmark database.");
+    }
     db.Database.EnsureDeleted();
     db.Database.EnsureCreated();
     var watch = Stopwatch.StartNew();
