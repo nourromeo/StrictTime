@@ -8,8 +8,16 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>Strict temporal boundary validation for System.Text.Json.</Description>
     <RepositoryUrl>https://github.com/nourromeo/StrictTime</RepositoryUrl>
+    <Authors>Nour Ibrahim</Authors>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/nourromeo/StrictTime</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>json;datetime;timezone;temporal;serialization</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../StrictTime/StrictTime.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
