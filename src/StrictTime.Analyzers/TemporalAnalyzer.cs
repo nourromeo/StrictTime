@@ -1,0 +1,85 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
+
+namespace StrictTime.Analyzers;
+
+[DiagnosticAnalyzer(LanguageNames.CSharp)]
+public sealed class TemporalAnalyzer : DiagnosticAnalyzer
+{
+    private static readonly DiagnosticDescriptor UnsafeUtc = new(
+        "ST001", "Unspecified time converted to UTC",
+        "Converting an unspecified DateTime to UTC assumes the machine's local time zone",
+        "TemporalSafety", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor UnsafeLocal = new(
+        "ST002", "Unspecified time converted to local time",
+        "Converting an unspecified DateTime to local time assumes the input is UTC",
+        "TemporalSafety", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor MixedComparison = new(
+        "ST003", "Mixed temporal comparison",
+        "DateTime comparison does not normalize UTC and local operands to the same instant",
+        "TemporalSafety", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
+        ImmutableArray.Create(UnsafeUtc, UnsafeLocal, MixedComparison);
+
+    public override void Initialize(AnalysisContext context)
+    {
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.EnableConcurrentExecution();
+        context.RegisterCompilationStartAction(start =>
+        {
+            var dateTime = start.Compilation.GetTypeByMetadataName("System.DateTime");
+            if (dateTime is null) return;
+            start.RegisterOperationAction(c => AnalyzeInvocation(c, dateTime), OperationKind.Invocation);
+            start.RegisterOperationAction(c => AnalyzeComparison(c, dateTime), OperationKind.BinaryOperator);
+        });
+    }
+
+    private static void AnalyzeInvocation(OperationAnalysisContext context, INamedTypeSymbol dateTime)
+    {
+        var invocation = (IInvocationOperation)context.Operation;
+        var method = invocation.TargetMethod;
+        if (method.IsStatic || method.Parameters.Length != 0 ||
+            !SymbolEqualityComparer.Default.Equals(method.ContainingType, dateTime))
+            return;
+
+        var rule = method.Name switch
+        {
+            "ToUniversalTime" => UnsafeUtc,
+            "ToLocalTime" => UnsafeLocal,
+            _ => null
+        };
+        if (rule is not null && DateTimeKindFacts.GetKind(invocation.Instance, dateTime) == 0)
+            context.ReportDiagnostic(Diagnostic.Create(rule, invocation.Syntax.GetLocation()));
+    }
+
+    private static void AnalyzeComparison(OperationAnalysisContext context, INamedTypeSymbol dateTime)
+    {
+        var binary = (IBinaryOperation)context.Operation;
+        if (binary.OperatorMethod is null ||
+            !SymbolEqualityComparer.Default.Equals(binary.OperatorMethod.ContainingType, dateTime))
+            return;
+
+        switch (binary.OperatorKind)
+        {
+            case BinaryOperatorKind.Equals:
+            case BinaryOperatorKind.NotEquals:
+            case BinaryOperatorKind.LessThan:
+            case BinaryOperatorKind.LessThanOrEqual:
+            case BinaryOperatorKind.GreaterThan:
+            case BinaryOperatorKind.GreaterThanOrEqual:
+                break;
+            default:
+                return;
+        }
+
+        var left = DateTimeKindFacts.GetKind(binary.LeftOperand, dateTime);
+        var right = DateTimeKindFacts.GetKind(binary.RightOperand, dateTime);
+        if ((left == 1 && right == 2) || (left == 2 && right == 1))
+            context.ReportDiagnostic(Diagnostic.Create(MixedComparison, binary.Syntax.GetLocation()));
+    }
+}

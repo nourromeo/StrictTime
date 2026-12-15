@@ -1,0 +1,53 @@
+name: Analyzer package validation
+on:
+  pull_request:
+    paths:
+      - 'src/StrictTime.Analyzers/**'
+      - '.github/workflows/analyzer-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pack and test package
+        shell: bash
+        run: |
+          set -euo pipefail
+          feed="$RUNNER_TEMP/feed"
+          mkdir -p "$feed"
+          dotnet pack src/StrictTime.Analyzers/StrictTime.Analyzers.csproj -c Release -o "$feed"
+          python - "$feed" <<'PY'
+          import sys, pathlib, zipfile, xml.etree.ElementTree as ET
+          packages = list(pathlib.Path(sys.argv[1]).glob('*.nupkg'))
+          assert len(packages) == 1
+          with zipfile.ZipFile(packages[0]) as z:
+              names = z.namelist()
+              assert 'analyzers/dotnet/cs/StrictTime.Analyzers.dll' in names
+              assert not any(n.startswith('lib/') for n in names)
+              root = ET.fromstring(z.read(next(n for n in names if n.endswith('.nuspec'))))
+              assert not any(e.tag.split('}')[-1] == 'dependency' for e in root.iter())
+          PY
+          cd "$RUNNER_TEMP"
+          dotnet new console -n AnalyzerConsumer -f net10.0 --no-restore
+          cd AnalyzerConsumer
+          dotnet add package StrictTime.Analyzers --version 0.2.0 --source "$feed"
+          cat > Program.cs <<'CS'
+          using System;
+          Console.WriteLine(default(DateTime).ToUniversalTime());
+          Console.WriteLine(default(DateTime).ToLocalTime());
+          Console.WriteLine(DateTime.UtcNow == DateTime.Now);
+          CS
+          dotnet build --no-incremental 2>&1 | tee build.log
+          for rule in ST001 ST002 ST003; do grep -q "warning $rule:" build.log; done
+          if grep -Eq 'AD0001|CS8032|CS9057|CS8784|CS8785' build.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: analyzer-nupkg
+          path: ${{ runner.temp }}/feed/*.nupkg
