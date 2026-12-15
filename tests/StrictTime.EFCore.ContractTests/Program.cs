@@ -43,6 +43,7 @@ using (var db = new TemporalContext(options))
 {
     db.Model.ValidateStrictTimeStorage();
     db.Database.EnsureCreated();
+    NativePrecisionProbe.Run(db, provider);
     db.Set<StructuredRow>().AddRange(
         new StructuredRow { UtcTicks = utc.ToDateTime().Ticks, Zoned = TemporalZonedColumns.FromValue(zoned), Offset = TemporalOffsetColumns.FromValue(offset) },
         new StructuredRow { UtcTicks = utc.ToDateTime().Ticks + 1, Zoned = TemporalZonedColumns.FromValue(UtcDateTime.FromDateTime(utc.ToDateTime().AddTicks(1)).InZone(zone)), Offset = TemporalOffsetColumns.FromValue(OffsetDateTime.FromDateTimeOffset(offset.ToDateTimeOffset().AddTicks(1))) });
@@ -111,6 +112,7 @@ sealed class TemporalContext(DbContextOptions<TemporalContext> options) : DbCont
     public DbSet<TemporalRow> Rows => Set<TemporalRow>();
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<NativePrecisionRow>().Property(x => x.Exact).HasStrictTimeUtcTicks();
         var structured = model.Entity<StructuredRow>();
         structured.ComplexProperty(x => x.Zoned);
         structured.ComplexProperty(x => x.Offset);
