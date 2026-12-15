@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="NodaTime" Version="3.3.7" />
     <PackageReference Include="NodaTime.Serialization.SystemTextJson" Version="1.3.0" />
     <ProjectReference Include="../../src/StrictTime.Serialization.SystemTextJson/StrictTime.Serialization.SystemTextJson.csproj" />
   </ItemGroup>
