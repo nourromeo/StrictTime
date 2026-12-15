@@ -18,7 +18,8 @@ public static class TemporalModelValidation
             var converter = property.GetTypeMapping().Converter;
             var minimum = type == typeof(UtcDateTime) ? 30 :
                 type == typeof(LocalDateTime) ? 29 :
-                type == typeof(OffsetDateTime) ? 35 : 0;
+                // JSON quotes and the default encoder's escaped positive offset sign (\\u002B).
+                type == typeof(OffsetDateTime) ? 40 : 0;
             var length = property.GetMaxLength();
             var name = entity.Name + "." + property.Name;
             if (converter?.ProviderClrType != typeof(string))
