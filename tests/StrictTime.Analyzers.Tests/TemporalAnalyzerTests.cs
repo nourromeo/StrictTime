@@ -20,7 +20,7 @@ public class TemporalAnalyzerTests
     [InlineData("new DateTime().ToUniversalTime()", "ST001")]
     [InlineData("DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified).ToUniversalTime()", "ST001")]
     [InlineData("new DateTime(0L, DateTimeKind.Unspecified).ToUniversalTime()", "ST001")]
-    [InlineData("global::System.DateTime.MinValue.ToUniversalTime()", null)]
+    [InlineData("global::System.DateTime.MinValue.ToUniversalTime()", "ST001")]
     [InlineData("DT.SpecifyKind(DT.Now, DateTimeKind.Unspecified).ToLocalTime()", "ST002")]
     [InlineData("new DateTime(2026, 7, 1).ToLocalTime()", "ST002")]
     [InlineData("default(DateTime).ToLocalTime()", "ST002")]
@@ -42,6 +42,15 @@ public class TemporalAnalyzerTests
     [InlineData("DateTime.Now == unknown", null)]
     [InlineData("DateTime.UtcNow == default(DateTime)", null)]
     [InlineData("DateTime.UtcNow - DateTime.Now", null)]
+    [InlineData("DateTime.MaxValue.ToLocalTime()", "ST002")]
+    [InlineData("DateTime.UnixEpoch == DateTime.Today", "ST003")]
+    [InlineData("DateTime.UtcNow.AddDays(1) == DateTime.Now.AddHours(2)", "ST003")]
+    [InlineData("DateTime.UtcNow.Date == DateTime.Today", "ST003")]
+    [InlineData("DateTime.Now.ToUniversalTime() == DateTime.UtcNow", null)]
+    [InlineData("DateTime.UtcNow.ToLocalTime() == DateTime.UtcNow", "ST003")]
+    [InlineData("default(DateTime).AddTicks(1).ToUniversalTime()", "ST001")]
+    [InlineData("unknown.AddDays(1).ToUniversalTime()", null)]
+    [InlineData("DateTime.UtcNow.Subtract(TimeSpan.Zero) == DateTime.Now", "ST003")]
     public async Task Expression_reports_expected_diagnostic(string expression, string? expected)
     {
         var diagnostics = await Analyze(expression);
