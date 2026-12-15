@@ -50,13 +50,19 @@ jobs:
         env:
           STRICTTIME_TEST_PROVIDER: postgres
           STRICTTIME_TEST_CONNECTION: Host=localhost;Database=strict_contract;Username=postgres;Password=local-test-only
-        run: dotnet run --project tests/StrictTime.EFCore.ContractTests -c Release
+        run: |
+          dotnet run --project tests/StrictTime.EFCore.ContractTests -c Release
+          export STRICTTIME_TEST_CONNECTION="${STRICTTIME_TEST_CONNECTION/strict_contract/strict_benchmark}"
+          dotnet run --project tests/StrictTime.EFCore.Benchmarks -c Release
       - name: SQL Server contract
         if: matrix.provider == 'sqlserver'
         env:
           STRICTTIME_TEST_PROVIDER: sqlserver
           STRICTTIME_TEST_CONNECTION: Server=localhost,1433;Database=strict_contract;User Id=sa;Password=LocalTestOnly!2026;TrustServerCertificate=True
-        run: dotnet run --project tests/StrictTime.EFCore.ContractTests -c Release
+        run: |
+          dotnet run --project tests/StrictTime.EFCore.ContractTests -c Release
+          export STRICTTIME_TEST_CONNECTION="${STRICTTIME_TEST_CONNECTION/strict_contract/strict_benchmark}"
+          dotnet run --project tests/StrictTime.EFCore.Benchmarks -c Release
       - name: Server logs on failure
         if: failure()
         run: docker logs temporal-db
