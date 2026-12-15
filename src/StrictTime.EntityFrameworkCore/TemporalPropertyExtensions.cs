@@ -34,6 +34,7 @@ public static class TemporalPropertyExtensions
             new ValueConverter<T, string>(value => Encode(value), stored => Decode<T>(stored)),
             new ValueComparer<T>((left, right) => Same(left, right),
                 value => Hash(value), value => value));
+        property.HasAnnotation(TemporalModelValidation.Annotation, true);
         return property;
     }
 
