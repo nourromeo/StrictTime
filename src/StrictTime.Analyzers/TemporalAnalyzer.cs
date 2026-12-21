@@ -36,6 +36,7 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
         {
             var dateTime = start.Compilation.GetTypeByMetadataName("System.DateTime");
             if (dateTime is null) return;
+            var summaries = new TemporalMethodSummary(start.Compilation, dateTime);
             start.RegisterOperationBlockAction(c =>
             {
                 foreach (var root in c.OperationBlocks)
@@ -50,13 +51,13 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
                         _ => null
                     };
                     if (graph is null) continue;
-                    TemporalControlFlow.TryAnalyze(graph, dateTime, c.CancellationToken, (operation, state) =>
+                    TemporalControlFlow.TryAnalyze(graph, dateTime, c.CancellationToken, op => summaries.Infer(op, c.CancellationToken), (operation, state) =>
                     {
                         if (operation is IInvocationOperation invocation &&
                             invocation.Instance is ILocalReferenceOperation &&
                             !invocation.TargetMethod.IsStatic && invocation.TargetMethod.Parameters.Length == 0 &&
                             SymbolEqualityComparer.Default.Equals(invocation.TargetMethod.ContainingType, dateTime) &&
-                            TemporalStateFacts.IsProvenUnspecified(TemporalControlFlow.Evaluate(invocation.Instance, state, dateTime)))
+                            TemporalStateFacts.IsProvenUnspecified(TemporalControlFlow.Evaluate(invocation.Instance, state, dateTime, op => summaries.Infer(op, c.CancellationToken))))
                         {
                             var rule = invocation.TargetMethod.Name == "ToUniversalTime" ? UnsafeUtc :
                                 invocation.TargetMethod.Name == "ToLocalTime" ? UnsafeLocal : null;
@@ -68,18 +69,18 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
                             SymbolEqualityComparer.Default.Equals(binary.OperatorMethod.ContainingType, dateTime) &&
                             IsComparison(binary.OperatorKind) &&
                             TemporalStateFacts.IsProvenMixedComparison(
-                                TemporalControlFlow.Evaluate(binary.LeftOperand, state, dateTime),
-                                TemporalControlFlow.Evaluate(binary.RightOperand, state, dateTime)))
+                                TemporalControlFlow.Evaluate(binary.LeftOperand, state, dateTime, op => summaries.Infer(op, c.CancellationToken)),
+                                TemporalControlFlow.Evaluate(binary.RightOperand, state, dateTime, op => summaries.Infer(op, c.CancellationToken))))
                             c.ReportDiagnostic(Diagnostic.Create(MixedComparison, binary.Syntax.GetLocation()));
                     });
                 }
             });
-            start.RegisterOperationAction(c => AnalyzeInvocation(c, dateTime), OperationKind.Invocation);
-            start.RegisterOperationAction(c => AnalyzeComparison(c, dateTime), OperationKind.BinaryOperator);
+            start.RegisterOperationAction(c => AnalyzeInvocation(c, dateTime, summaries), OperationKind.Invocation);
+            start.RegisterOperationAction(c => AnalyzeComparison(c, dateTime, summaries), OperationKind.BinaryOperator);
         });
     }
 
-    private static void AnalyzeInvocation(OperationAnalysisContext context, INamedTypeSymbol dateTime)
+    private static void AnalyzeInvocation(OperationAnalysisContext context, INamedTypeSymbol dateTime, TemporalMethodSummary summaries)
     {
         var invocation = (IInvocationOperation)context.Operation;
         var method = invocation.TargetMethod;
@@ -93,7 +94,7 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
             "ToLocalTime" => UnsafeLocal,
             _ => null
         };
-        if (rule is not null && TemporalStateFacts.IsProvenUnspecified(TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(invocation.Instance, dateTime))))
+        if (rule is not null && TemporalStateFacts.IsProvenUnspecified(summaries.Infer(invocation.Instance, context.CancellationToken)))
             context.ReportDiagnostic(Diagnostic.Create(rule, invocation.Syntax.GetLocation()));
     }
 
@@ -102,7 +103,7 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
         kind == BinaryOperatorKind.LessThan || kind == BinaryOperatorKind.LessThanOrEqual ||
         kind == BinaryOperatorKind.GreaterThan || kind == BinaryOperatorKind.GreaterThanOrEqual;
 
-    private static void AnalyzeComparison(OperationAnalysisContext context, INamedTypeSymbol dateTime)
+    private static void AnalyzeComparison(OperationAnalysisContext context, INamedTypeSymbol dateTime, TemporalMethodSummary summaries)
     {
         var binary = (IBinaryOperation)context.Operation;
         if (binary.OperatorMethod is null ||
@@ -122,8 +123,8 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
                 return;
         }
 
-        var left = TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(binary.LeftOperand, dateTime));
-        var right = TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(binary.RightOperand, dateTime));
+        var left = summaries.Infer(binary.LeftOperand, context.CancellationToken);
+        var right = summaries.Infer(binary.RightOperand, context.CancellationToken);
         if (TemporalStateFacts.IsProvenMixedComparison(left, right))
             context.ReportDiagnostic(Diagnostic.Create(MixedComparison, binary.Syntax.GetLocation()));
     }

@@ -110,6 +110,26 @@ public class TemporalAnalyzerTests
         else Assert.Equal(expected, Assert.Single(diagnostics).Id);
     }
 
+    [Theory]
+    [InlineData("static DateTime Value() => DateTime.Now;", "var r = Value() == DateTime.UtcNow;", "ST003")]
+    [InlineData("static DateTime Value() => default;", "var r = Value().ToUniversalTime();", "ST001")]
+    [InlineData("static DateTime Value() { return DateTime.Now; }", "var v = Value(); var r = v == DateTime.UtcNow;", "ST003")]
+    [InlineData("static DateTime Value() => DateTime.UtcNow;", "var r = Value() == DateTime.UtcNow;", null)]
+    [InlineData("static DateTime Value() => Value();", "var r = Value() == DateTime.UtcNow;", null)]
+    [InlineData("DateTime Value() => DateTime.Now;", "var r = Value() == DateTime.UtcNow;", null)]
+    [InlineData("static DateTime Value(DateTime d) => d;", "var r = Value(DateTime.Now) == DateTime.UtcNow;", null)]
+    public async Task Source_method_summaries_are_bounded(string method, string body, string? expected)
+    {
+        var source = "using System; class C { " + method + " void M() { " + body + " } }";
+        var compilation = CSharpCompilation.Create("Summary", new[] { CSharpSyntaxTree.ParseText(source) },
+            References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var diagnostics = await compilation.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new TemporalAnalyzer()))
+            .GetAnalyzerDiagnosticsAsync();
+        if (expected is null) Assert.Empty(diagnostics);
+        else Assert.Equal(expected, Assert.Single(diagnostics).Id);
+    }
+
     private static async Task<ImmutableArray<Diagnostic>> Analyze(string expression,
         bool generated = false, bool allowErrors = false, ReportDiagnostic setting = ReportDiagnostic.Default)
     {

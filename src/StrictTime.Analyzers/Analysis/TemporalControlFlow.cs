@@ -8,17 +8,17 @@ namespace StrictTime.Analyzers.Analysis;
 
 internal static class TemporalControlFlow
 {
-    internal static TemporalState Evaluate(IOperation? operation, TemporalFlowState state, INamedTypeSymbol dateTime)
+    internal static TemporalState Evaluate(IOperation? operation, TemporalFlowState state, INamedTypeSymbol dateTime, System.Func<IOperation?, TemporalState> infer)
     {
         if (operation is ILocalReferenceOperation local &&
             SymbolEqualityComparer.Default.Equals(local.Type, dateTime))
             return state.Read(local.Local);
-        return TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(operation, dateTime));
+        return infer(operation);
     }
 
     // Compute a conservative fixed point before reporting diagnostics.
     internal static bool TryAnalyze(ControlFlowGraph graph, INamedTypeSymbol dateTime,
-        CancellationToken cancellationToken,
+        CancellationToken cancellationToken, System.Func<IOperation?, TemporalState> infer,
         System.Action<IOperation, TemporalFlowState> inspect)
     {
         if (graph.Blocks.Length > 256 || !SupportedRegion(graph.Root)) return false;
@@ -50,7 +50,7 @@ internal static class TemporalControlFlow
                 if (input is null) continue;
                 inputs[block.Ordinal] = input;
                 var output = input.Copy();
-                Transfer(block, output, dateTime, (_, __) => { });
+                Transfer(block, output, dateTime, infer, (_, __) => { });
                 if (outputs[block.Ordinal] is null || !output.EquivalentTo(outputs[block.Ordinal]!))
                 {
                     outputs[block.Ordinal] = output;
@@ -65,7 +65,7 @@ internal static class TemporalControlFlow
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (inputs[block.Ordinal] is TemporalFlowState input)
-                Transfer(block, input.Copy(), dateTime, inspect);
+                Transfer(block, input.Copy(), dateTime, infer, inspect);
         }
         return true;
     }
@@ -80,13 +80,13 @@ internal static class TemporalControlFlow
         return true;
     }
 
-    private static void Transfer(BasicBlock block, TemporalFlowState state, INamedTypeSymbol dateTime,
+    private static void Transfer(BasicBlock block, TemporalFlowState state, INamedTypeSymbol dateTime, System.Func<IOperation?, TemporalState> infer,
         System.Action<IOperation, TemporalFlowState> inspect)
     {
         foreach (var operation in block.Operations)
-            Visit(operation, state, dateTime, inspect);
+            Visit(operation, state, dateTime, infer, inspect);
         if (block.BranchValue is IOperation branch)
-            Visit(branch, state, dateTime, inspect);
+            Visit(branch, state, dateTime, infer, inspect);
     }
 
     private static bool Supported(IOperation operation)
@@ -116,15 +116,15 @@ internal static class TemporalControlFlow
         return true;
     }
 
-    private static void Visit(IOperation operation, TemporalFlowState state, INamedTypeSymbol dateTime,
+    private static void Visit(IOperation operation, TemporalFlowState state, INamedTypeSymbol dateTime, System.Func<IOperation?, TemporalState> infer,
         System.Action<IOperation, TemporalFlowState> inspect)
     {
         foreach (var child in operation.ChildOperations)
-            Visit(child, state, dateTime, inspect);
+            Visit(child, state, dateTime, infer, inspect);
         inspect(operation, state);
         if (operation is ISimpleAssignmentOperation assignment &&
             assignment.Target is ILocalReferenceOperation local)
-            state.Write(local.Local, Evaluate(assignment.Value, state, dateTime));
+            state.Write(local.Local, Evaluate(assignment.Value, state, dateTime, infer));
         // Unknown calls may mutate captured state; discard facts conservatively.
         if (operation is IInvocationOperation invocation &&
             !SymbolEqualityComparer.Default.Equals(invocation.TargetMethod.ContainingType, dateTime))
