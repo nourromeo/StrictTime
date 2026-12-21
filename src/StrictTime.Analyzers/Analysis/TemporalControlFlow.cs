@@ -16,35 +16,77 @@ internal static class TemporalControlFlow
         return TemporalStateFacts.FromKind(DateTimeKindFacts.GetKind(operation, dateTime));
     }
 
-    // Initial bounded implementation: only acyclic, straight-line graphs.
-    // Unsupported graphs are deliberately left to the existing expression analyzer.
+    // Compute a conservative fixed point before reporting diagnostics.
     internal static bool TryAnalyze(ControlFlowGraph graph, INamedTypeSymbol dateTime,
         CancellationToken cancellationToken,
         System.Action<IOperation, TemporalFlowState> inspect)
     {
-        if (graph.Blocks.Length > 256) return false;
+        if (graph.Blocks.Length > 256 || !SupportedRegion(graph.Root)) return false;
         foreach (var block in graph.Blocks)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (block.Predecessors.Length > 1 || block.ConditionalSuccessor?.Destination != null ||
-                (block.FallThroughSuccessor?.Destination is BasicBlock next && next.Ordinal <= block.Ordinal))
-                return false;
             foreach (var operation in block.Operations)
                 if (!Supported(operation)) return false;
             if (block.BranchValue is IOperation branch && !Supported(branch)) return false;
         }
 
-        var state = new TemporalFlowState();
+        var inputs = new TemporalFlowState?[graph.Blocks.Length];
+        var outputs = new TemporalFlowState?[graph.Blocks.Length];
+        bool stable = false;
+        for (int pass = 0; pass < 256; pass++)
+        {
+            bool changed = false;
+            foreach (var block in graph.Blocks)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!block.IsReachable) continue;
+                TemporalFlowState? input = block.Kind == BasicBlockKind.Entry ? new TemporalFlowState() : null;
+                foreach (var predecessor in block.Predecessors)
+                {
+                    var previous = outputs[predecessor.Source.Ordinal];
+                    if (previous is null) continue;
+                    input = input is null ? previous.Copy() : input.Join(previous);
+                }
+                if (input is null) continue;
+                inputs[block.Ordinal] = input;
+                var output = input.Copy();
+                Transfer(block, output, dateTime, (_, __) => { });
+                if (outputs[block.Ordinal] is null || !output.EquivalentTo(outputs[block.Ordinal]!))
+                {
+                    outputs[block.Ordinal] = output;
+                    changed = true;
+                }
+            }
+            if (!changed) { stable = true; break; }
+        }
+        if (!stable) return false;
+
         foreach (var block in graph.Blocks)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!block.IsReachable) continue;
-            foreach (var operation in block.Operations)
-                Visit(operation, state, dateTime, inspect);
-            if (block.BranchValue is IOperation branch)
-                Visit(branch, state, dateTime, inspect);
+            if (inputs[block.Ordinal] is TemporalFlowState input)
+                Transfer(block, input.Copy(), dateTime, inspect);
         }
         return true;
+    }
+
+    private static bool SupportedRegion(ControlFlowRegion region)
+    {
+        // Exception/finally edges need their own transfer semantics.
+        if (region.Kind != ControlFlowRegionKind.Root && region.Kind != ControlFlowRegionKind.LocalLifetime)
+            return false;
+        foreach (var nested in region.NestedRegions)
+            if (!SupportedRegion(nested)) return false;
+        return true;
+    }
+
+    private static void Transfer(BasicBlock block, TemporalFlowState state, INamedTypeSymbol dateTime,
+        System.Action<IOperation, TemporalFlowState> inspect)
+    {
+        foreach (var operation in block.Operations)
+            Visit(operation, state, dateTime, inspect);
+        if (block.BranchValue is IOperation branch)
+            Visit(branch, state, dateTime, inspect);
     }
 
     private static bool Supported(IOperation operation)
@@ -65,7 +107,8 @@ internal static class TemporalControlFlow
                 return false;
             case ILocalReferenceOperation local when local.Local.RefKind != RefKind.None:
                 return false;
-            case ISimpleAssignmentOperation assignment when assignment.IsRef:
+            case ISimpleAssignmentOperation assignment when assignment.IsRef ||
+                (assignment.Parent is not null && assignment.Parent is not IExpressionStatementOperation):
                 return false;
         }
         foreach (var child in operation.ChildOperations)

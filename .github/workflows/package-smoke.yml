@@ -1,13 +1,35 @@
 name: Published package smoke test
-on: [push, pull_request, workflow_dispatch]
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
 jobs:
   smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet run --project samples/QuickStart/QuickStart.csproj
+      - name: Test released core version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(dotnet msbuild src/StrictTime/StrictTime.csproj -getProperty:PackageVersion)
+          dotnet add samples/QuickStart/QuickStart.csproj package StrictTime --version "$version" --no-restore
+          # Newly published packages can take time to appear on the public feed.
+          for attempt in 1 2 3 4 5; do
+            if dotnet restore samples/QuickStart/QuickStart.csproj --no-http-cache; then
+              dotnet run --project samples/QuickStart/QuickStart.csproj --no-restore
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1

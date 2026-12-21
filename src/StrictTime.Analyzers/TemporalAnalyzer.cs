@@ -40,9 +40,16 @@ public sealed class TemporalAnalyzer : DiagnosticAnalyzer
             {
                 foreach (var root in c.OperationBlocks)
                 {
-                    if (root is not IBlockOperation block || block.Parent is not IMethodBodyOperation body)
-                        continue;
-                    var graph = ControlFlowGraph.Create(body, c.CancellationToken);
+                    ControlFlowGraph? graph = root switch
+                    {
+                        IMethodBodyOperation body => ControlFlowGraph.Create(body, c.CancellationToken),
+                        IBlockOperation block when block.Parent is IMethodBodyOperation methodBody =>
+                            ControlFlowGraph.Create(methodBody, c.CancellationToken),
+                        IBlockOperation block when block.Parent is null =>
+                            ControlFlowGraph.Create(block, c.CancellationToken),
+                        _ => null
+                    };
+                    if (graph is null) continue;
                     TemporalControlFlow.TryAnalyze(graph, dateTime, c.CancellationToken, (operation, state) =>
                     {
                         if (operation is IInvocationOperation invocation &&

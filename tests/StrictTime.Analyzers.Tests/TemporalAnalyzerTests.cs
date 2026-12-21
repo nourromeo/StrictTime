@@ -89,6 +89,27 @@ public class TemporalAnalyzerTests
     public async Task Suppression_does_not_disable_other_rules() =>
         Assert.Equal("ST002", Assert.Single(await Analyze("default(DateTime).ToLocalTime()", setting: ReportDiagnostic.Suppress)).Id);
 
+    [Theory]
+    [InlineData("var local = DateTime.Now; var result = local == DateTime.UtcNow;", "ST003")]
+    [InlineData("var local = default(DateTime); var result = local.ToUniversalTime();", "ST001")]
+    [InlineData("var local = DateTime.Now; local = DateTime.UtcNow; var result = local == DateTime.UtcNow;", null)]
+    [InlineData("DateTime local; if (flag) local = DateTime.Now; else local = DateTime.Today; var result = local == DateTime.UtcNow;", "ST003")]
+    [InlineData("DateTime local; if (flag) local = DateTime.Now; else local = DateTime.UtcNow; var result = local == DateTime.UtcNow;", null)]
+    [InlineData("var local = DateTime.Now; while (flag) { local = DateTime.UtcNow; flag = false; } var result = local == DateTime.UtcNow;", null)]
+    [InlineData("var local = DateTime.Now; while (flag) { local = DateTime.Today; flag = false; } var result = local == DateTime.UtcNow;", "ST003")]
+    [InlineData("var local = DateTime.Now; Mutate(ref local); var result = local == DateTime.UtcNow;", null)]
+    public async Task Control_flow_reports_only_proven_diagnostics(string body, string? expected)
+    {
+        var source = "using System; class C { static void Mutate(ref DateTime value) { value = DateTime.UtcNow; } void M(bool flag) { " + body + " } }";
+        var compilation = CSharpCompilation.Create("Flow", new[] { CSharpSyntaxTree.ParseText(source) },
+            References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var diagnostics = await compilation.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new TemporalAnalyzer()))
+            .GetAnalyzerDiagnosticsAsync();
+        if (expected is null) Assert.Empty(diagnostics);
+        else Assert.Equal(expected, Assert.Single(diagnostics).Id);
+    }
+
     private static async Task<ImmutableArray<Diagnostic>> Analyze(string expression,
         bool generated = false, bool allowErrors = false, ReportDiagnostic setting = ReportDiagnostic.Default)
     {

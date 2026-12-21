@@ -11,7 +11,19 @@ internal sealed class TemporalFlowState
     internal TemporalState Read(ILocalSymbol local) =>
         locals.TryGetValue(local, out var value) ? value : TemporalState.Unknown;
 
-    internal void Write(ILocalSymbol local, TemporalState value) => locals[local] = value;
+    internal void Write(ILocalSymbol local, TemporalState value)
+    {
+        if (value == TemporalState.Unknown) locals.Remove(local);
+        else locals[local] = value;
+    }
+
+    internal bool EquivalentTo(TemporalFlowState other)
+    {
+        if (locals.Count != other.locals.Count) return false;
+        foreach (var pair in locals)
+            if (other.Read(pair.Key) != pair.Value) return false;
+        return true;
+    }
 
     internal void Invalidate() => locals.Clear();
 
